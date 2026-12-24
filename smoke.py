@@ -22,15 +22,31 @@ async def main():
         tools = (await client.list_tools()).tools
         if workspace:
             names = {t.name for t in tools}
-            assert len(names) == 33 and "execute_python" not in names
-            assert {"drawing_generate", "draw_polygon"} <= names
+            assert len(names) == 40 and "execute_python" not in names
+            assert {
+                "drawing_generate",
+                "draw_polygon",
+                "set_dimension",
+                "set_material",
+                "export_part",
+                "hole_wizard",
+            } <= names
             print(f"Workspace: {len(names)} tools")
+            for tool, args in [
+                ("set_dimension", {"name": "D1@Boss", "value": True, "unit": "mm"}),
+                ("hole_wizard", {"x_mm": False, "y_mm": 1, "z_mm": 0, "diameter_mm": 4}),
+            ]:
+                rejected = await client.call_tool(tool, args)
+                assert rejected.isError and "validation" in rejected.content[0].text.lower()
             invalid = await client.call_tool("draw_polygon", {"sides": 2})
             assert invalid.isError
             typo = await client.call_tool("save_document", {"file_path": "ignored.sldprt"})
             assert typo.isError and "Unknown arguments" in typo.content[0].text
             return
-        assert len(tools) == 8 and all(t.annotations.readOnlyHint for t in tools)
+        assert len(tools) == 11 and all(t.annotations.readOnlyHint for t in tools)
+        assert {"sw_get_dimensions", "sw_get_material", "sw_get_mass_properties"} <= {
+            t.name for t in tools
+        }
         failures = []
         for tool in tools:
             print(tool.name, flush=True)

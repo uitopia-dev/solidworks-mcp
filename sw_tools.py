@@ -8,10 +8,12 @@ from mcp.types import ToolAnnotations
 from pydantic import Field, FiniteFloat, PositiveFloat
 
 import sw_cad as cad
+import sw_model as model
 from sw_com import active, invoke
 
 Unit = Literal["mm", "cm", "m", "inch", "foot"]
 Length = Annotated[PositiveFloat, Field(allow_inf_nan=False)]
+Number = Annotated[float, Field(strict=True, allow_inf_nan=False)]
 Result = dict[str, Any]
 
 
@@ -34,17 +36,17 @@ def register(server, run, read):
 
         return run(operation)
 
-    def edit(fn):
+    def edit(fn, *, with_app=False):
         def operation(app):
             doc = active(app)
             name = invoke(doc, "GetPathName")
             if name:
                 cad.path_for(name, cad.TYPES)
-                return fn(doc)
+                return fn(app, doc) if with_app else fn(doc)
             key = draft_key(app, doc)
             if key not in pending:
                 raise ValueError("Save this external draft in the workspace before editing.")
-            result = fn(doc)
+            result = fn(app, doc) if with_app else fn(doc)
             if invoke(doc, "GetPathName"):
                 pending.discard(key)
             return result
@@ -248,3 +250,29 @@ def register(server, run, read):
     def drawing_generate(filepath: str, template: str | None = None, pdf: bool = False) -> Result:
         """Create a third-angle three-view SLDDRW from a saved model. Optional PDF and .drwdot."""
         return run(lambda app: cad.drawing(app, filepath, template, pdf))
+
+    @add
+    def set_dimension(name: str, value: Number, unit: Literal["mm", "deg"]) -> Result:
+        """Set a positive driving dimension in the active part configuration and rebuild."""
+        return edit(lambda doc: model.set_dimension(doc, name, value, unit))
+
+    @add
+    def set_material(name: str, database: str = "solidworks materials") -> Result:
+        """Apply exact local material name from a registered database stem to current part configuration."""
+        return edit(lambda app, doc: model.set_material(app, doc, name, database), with_app=True)
+
+    @add
+    def export_part(filepath: str) -> Result:
+        """Export the entire part to a new .step, .stp or .stl. Clears selection. Uses local export settings."""
+        return edit(lambda doc: model.export(doc, filepath))
+
+    @add
+    def hole_wizard(
+        x_mm: Number,
+        y_mm: Number,
+        z_mm: Number,
+        diameter_mm: Number,
+        depth_mm: Number | None = None,
+    ) -> Result:
+        """ISO drill hole on a planar face of one solid. Model mm. Omit depth for Through All."""
+        return edit(lambda doc: model.hole(doc, (x_mm, y_mm, z_mm), diameter_mm, depth_mm))

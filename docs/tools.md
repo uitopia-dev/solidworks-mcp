@@ -2,7 +2,7 @@
 
 [English](../README.md) · [日本語](../README.ja.md) · [Add-in development](addins.md)
 
-The examples below show MCP tool arguments and structured results. All default tools accept `{}`. Only the two marked `limit` accept a parameter. They default to 100 and accept integers from 1 through 500.
+The examples below show MCP tool arguments and structured results. All default tools accept `{}`. Where supported, `limit` defaults to 100 and accepts integers from 1 through 500.
 
 | Tool | Requires | Result fields |
 | --- | --- | --- |
@@ -14,6 +14,22 @@ The examples below show MCP tool arguments and structured results. All default t
 | `sw_get_configurations` | Part or assembly | `names` array |
 | `sw_get_part_bounds` | Part with bounds | `min_mm` and `max_mm` in X, Y, Z order |
 | `sw_list_addins` | Running application and registry | `registered` array of `id` and `name` |
+
+## Part tools
+
+These tools operate on the active part. The first three are available in read-only mode. For the rest, use a [workspace copy](workflows.md), exit any sketch and confirm the active document. Edits remain in memory until saved. Inspect the model after errors, especially if a Through All conversion leaves a blind hole.
+
+| Tool | Example arguments | Behavior |
+| --- | --- | --- |
+| `sw_get_dimensions` | `{"limit":50}` | Lists display dimensions on top-level features. For a specific dimension use `{"name":"D1@Boss-Extrude1"}`. Check `truncated` and use exact local names. |
+| `sw_get_material` | `{}` | Active configuration, part material and database. An empty name means no part-level assignment. |
+| `sw_get_mass_properties` | `{}` | Whole part, ignoring selection. Returns `mass_kg`, `center_mm` (model XYZ), `volume_mm3` and `part_material`. Verify density, body overrides and rebuild state before relying on mass. |
+| `set_dimension` | `{"name":"D1@Boss-Extrude1","value":9,"unit":"mm"}` | Positive driving dimensions only, up to 10000 mm or 360 deg. Rebuilds and checks the active configuration. |
+| `set_material` | `{"database":"solidworks materials","name":"Plain Carbon Steel"}` | Use an exact localized material name and a unique registered local database stem. Assigns at part level in the active configuration. |
+| `hole_wizard` | `{"x_mm":15,"y_mm":20,"z_mm":9,"diameter_mm":5}` | Through All by default. Add `"depth_mm":3` for a blind hole. Use a point inside a planar face of a single solid body. Requires ISO Toolbox drill sizes in 0.1 mm increments. No threads or countersinks. |
+| `export_part` | `{"filepath":"plate.step"}` | Clears selection and exports a new .step, .stp or .stl file using local export settings. Check STL units and mesh quality in the receiving application. |
+
+Explicit mm and deg inputs are independent of `set_units`. The example hole assumes a plate with a top face at Z = 9 mm. The returned `requested_center_mm` records the input point. Check the finished geometry and fully constrain positions where needed.
 
 ## Inspect a feature list
 

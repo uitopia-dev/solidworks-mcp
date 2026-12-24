@@ -8,6 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+import sw_model as model
 from sw_com import (
     active,
     addins,
@@ -130,6 +131,24 @@ def sw_get_part_bounds() -> dict[str, Any]:
 def sw_list_addins() -> dict[str, Any]:
     """List machine-registered add-ins. Registration does not imply loaded or licensed."""
     return run(lambda app: {"registered": addins(invoke(app, "RevisionNumber"))})
+
+
+@server.tool(annotations=read)
+def sw_get_dimensions(name: str | None = None, limit: limit_type = 100) -> dict[str, Any]:
+    """List part display dimensions or read an exact dimension@feature. Values in mm or degrees."""
+    return run(lambda app: model.dimensions(active(app), name, limit))
+
+
+@server.tool(annotations=read)
+def sw_get_material() -> dict[str, Any]:
+    """Read part-level material and database for the active configuration."""
+    return run(lambda app: model.material(active(app)))
+
+
+@server.tool(annotations=read)
+def sw_get_mass_properties() -> dict[str, Any]:
+    """Whole part mass (kg), center (mm), volume (mm³). Verify density before use."""
+    return run(lambda app: model.mass(active(app)))
 
 
 if trusted:

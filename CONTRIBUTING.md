@@ -36,6 +36,10 @@ Record the release, service pack, Python version and failing tool names. The liv
 
 Submit only material that you can contribute under the [MIT License](LICENSE). Keep third-party CAD libraries and data out of commits.
 
+## Extended part test
+
+With a running SOLIDWORKS session and ISO Hole Wizard data, run `python live_workflow.py C:\CAD\MCP-Test "Plain Carbon Steel"`. Replace the last argument with an exact material name in the local SOLIDWORKS materials database. This creates a separate part, checks dimensions, material, mass, center and holes, and writes STEP/STL files. Omit the material argument for the drawing workflow.
+
 ## Workspace tests
 
 Run `python smoke.py --workspace` offline. With the virtual environment active and SOLIDWORKS open, run `python live_workflow.py C:\CAD\MCP-Test` to create a part, SLDDRW and PDF in a new subdirectory. These tests leave output files and open documents for review.

@@ -12,8 +12,10 @@ Connect Codex or another local stdio MCP client to a running SOLIDWORKS session.
 
 | Mode | What you can do | Limits |
 | --- | --- | --- |
-| Read-only (default) | Inspect documents, features, selections and approximate part dimensions | No editing or saving |
-| [Workspace](docs/workflows.md) | Create parts in a designated folder and export three-view drawings to SLDDRW and PDF | No automatic dimensions. Assembly support covers new documents only |
+| Read-only (default) | Inspect features, dimensions, material, mass and center of mass | No editing or saving |
+| [Workspace](docs/workflows.md) | Edit dimensions and materials, add ISO holes, export STEP/STL and generate SLDDRW/PDF drawings | No automatic dimensions. Assembly support covers new documents only |
+
+[Part tool examples](docs/tools.md#part-tools) · [Download releases](https://github.com/uitopia-dev/solidworks-mcp/releases)
 
 ## See it in action
 
@@ -66,6 +68,8 @@ Run `.\setup.ps1` without arguments. For clients using `mcpServers`, merge the e
 
 ## What can I ask?
 
+> Read the plate thickness and material. In the workspace copy, change the thickness to 9 mm, check the new mass and export plate.step. Ask before saving the native file.
+
 | Task | Tools |
 | --- | --- |
 | Identify the running process and API revision | `sw_get_status` |
@@ -73,6 +77,8 @@ Run `.\setup.ps1` without arguments. For clients using `mcpServers`, merge the e
 | List top-level features (default limit 100) | `sw_get_feature_tree` |
 | Check selection indices and type codes | `sw_get_selection` |
 | Compare configuration names and inspect current part bounds | `sw_get_configurations`, `sw_get_part_bounds` |
+| Read linear and angular dimensions | `sw_get_dimensions` |
+| Check material, mass, volume and center | `sw_get_material`, `sw_get_mass_properties` |
 | Find registered add-ins | `sw_list_addins` |
 
 [Inputs, output fields and examples](docs/tools.md) · [Optional add-in development mode](docs/addins.md)
@@ -103,7 +109,7 @@ The adapter connects on each call using `SldWorks.Application`. It uses late bin
 These items are under consideration. Priorities and scope may change.
 
 - [ ] Test additional SOLIDWORKS versions
-- [ ] Edit part dimensions and insert components into assemblies
+- [ ] Insert components into assemblies
 - [ ] Place dimensions automatically on three-view drawings
 - [ ] Explore CAM integration with a review step before NC file export
 - [ ] Support installation via PyPI and `uvx` and list the server in the MCP Registry

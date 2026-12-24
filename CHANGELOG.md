@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Read part dimensions, material, mass, volume and center of mass. The default mode now exposes 11 tools.
+- Edit driving dimensions and part materials, create ISO blind and through holes, and export STEP/STL in workspace mode (40 tools total).
+- Tested with SOLIDWORKS 2026 SP2.1 on Windows x64 using a plate, a localized steel material and two drill sizes. Other versions remain unverified.
+
 ## 0.2.0 — 2026-12-24
 
 - Eight read-only tools and 33 workspace tools by default. Verified on SOLIDWORKS 2026 SP2.1 only.
