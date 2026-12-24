@@ -8,7 +8,7 @@ Connect Codex or another local stdio MCP client to a running SOLIDWORKS session.
 
 ## Status
 
-**Experimental.** Tested on Windows x64 with Python 3.13 and SOLIDWORKS Design Premium for Students 2026 SP2.1 (34.2.1). Other SOLIDWORKS versions are untested.
+**v1.0.0 — stable core.** Tested on Windows x64 with Python 3.13 and SOLIDWORKS Design Premium for Students 2026 SP2.1 (34.2.1). Other SOLIDWORKS versions are untested.
 
 | Mode | What you can do | Limits |
 | --- | --- | --- |
@@ -25,11 +25,11 @@ Connect Codex or another local stdio MCP client to a running SOLIDWORKS session.
 
 Generate a three-view assembly drawing, list views and add a BOM, balloons, straight sections or circular details. Batch-export saved drawings to PDF. **Review before saving.** Set `SW_MCP_EXPERIMENTAL_DIMENSIONS=1` in workspace mode to opt in. Automatic dimensions can appear even when SOLIDWORKS reports status 1. Check placement and the returned warning.
 
-[Tool reference](docs/tools.md) — Add sketch constraints, dimensions, revolved features, sweeps, lofts, patterns, shells and ISO fastener holes.
+### Modeling and design data
 
-[Tool reference](docs/tools.md) — Manage properties, configurations and references. Compare reports, capture views and package or convert files.
+Add sketch constraints, dimensions, revolved features, sweeps, lofts, patterns, shells and ISO fastener holes. Manage properties, configurations and references. Compare reports, capture views and package or convert files.
 
-[Tool reference](docs/tools.md) — Improve workspace file protection, COM errors, input checks and setup diagnostics.
+[Live validation](docs/validation.md) covers 15 read-only defaults and 76 standard workspace tools including those 15. Three opt-in tools are outside the stable core.
 
 ## See it in action
 
@@ -122,13 +122,13 @@ The adapter connects on each call using `SldWorks.Application`. It uses late bin
 
 ## Roadmap
 
-These items are under consideration. Priorities and scope may change.
+Maintenance priorities are fixes from everyday design work and compatibility testing.
 
 - [x] Insert components into assemblies
 - [x] Expand sketch and solid modeling tools
 - [x] Manage design data and batch exports
 - [x] Simplify setup and strengthen file protection
-- [ ] Verify all tools in design workflows before the first stable release
+- [x] Exercise every tool in SOLIDWORKS and document the scope of stable support
 
 ## Not planned
 

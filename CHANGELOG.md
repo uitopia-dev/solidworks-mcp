@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- First stable core release. The 76 standard workspace tools include 15 read-only defaults.
+- Document live validation and the limits of three opt-in tools. Runtime code is unchanged from 0.9.1.
+
 ## 0.9.1
 
 - **Migration** — Automatic dimensioning is now off by default. Enable `SW_MCP_EXPERIMENTAL_DIMENSIONS=1` in workspace mode only when testing on copies. A nonzero API result can leave dimensions in the drawing.
