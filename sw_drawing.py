@@ -42,11 +42,24 @@ def list_views(doc):
     return {"views": [describe(v) for v in views(doc)], "sheet_mm": size(doc)}
 
 
+def sheet_mode(doc):
+    # A drawing normally exposes its sheet sketch even when no sketch is being edited.
+    if not invoke(doc, "GetEditSheet") or invoke(doc, "GetEditBlock"):
+        raise ValueError("Exit sheet format or block editing first")
+
+
+def clean(doc):
+    sheet_mode(doc)
+    if invoke(doc, "GetSaveFlag"):
+        raise ValueError("Save changes to the drawing before batch export")
+
+
 def target(doc, name):
     found = [v for v in views(doc) if invoke(v, "GetName2") == name]
     if len(found) != 1:
         raise ValueError("Use an exact current-sheet view name")
-    if invoke(doc, "IsOpenedReadOnly") or cad.sketch(doc):
+    sheet_mode(doc)
+    if invoke(doc, "IsOpenedReadOnly"):
         raise ValueError("Exit sketch editing and use a writable drawing")
     invoke(doc, "ClearSelection2", True)
     return found[0]
@@ -87,7 +100,15 @@ def dimensions(doc, name):
     model.rebuild(doc)
     count = invoke(view, "GetDisplayDimensionCount")
     cad.require(count > before, f"No dimensions inserted ({result})")
-    return {"view": name, "added": count - before, "api_status": result}
+    return {
+        "view": name,
+        "added": count - before,
+        "api_status": result,
+        "success": result == 0,
+        "warning": None
+        if result == 0
+        else "Nonzero AutoDimension status. Dimensions were inserted. Inspect before saving and do not retry automatically.",
+    }
 
 
 def bom(doc, name, point):
@@ -111,7 +132,17 @@ def bom(doc, name, point):
         False,
     )
     cad.require(table, "BOM insertion failed. Check the BOM template.")
-    return {"view": name, "rows_including_header": get(table, "RowCount")}
+    rows = get(table, "RowCount")
+    width = sum(invoke(table, "GetColumnWidth", i) for i in range(get(table, "ColumnCount")))
+    height = sum(invoke(table, "GetRowHeight", i) for i in range(rows))
+    inside = (x + width) * 1000 <= size(doc)[0] and y >= height
+    return {
+        "view": name,
+        "rows_including_header": rows,
+        "table_size_mm": [width * 1000, height * 1000],
+        "fits_sheet": inside,
+        "warning": None if inside else "Table extends beyond sheet. Reposition before saving.",
+    }
 
 
 def balloons(doc, name):
@@ -156,6 +187,10 @@ def derived(doc, name, label, point, geometry, scale=None):
     model.rebuild(doc)
     count = invoke(result, "GetPolyLineCount5", 0, model.byref_int())
     cad.require(count > 0, "Empty view. Inspect the unsaved drawing.")
+    if (invoke(parent, "GetReferencedModelName") or "").lower().endswith(".sldasm"):
+        cad.require(
+            invoke(result, "GetVisibleComponents"), "No components visible. Inspect unsaved view."
+        )
     return {**describe(result), "polylines": count}
 
 
@@ -172,13 +207,18 @@ def batch(app, files):
     for p in [original, *paths]:
         if cad.conflicting_document(app, p):
             raise ValueError("Conflicting drawing name")
+    for opened in invoke(app, "GetDocuments") or ():
+        if Path(invoke(opened, "GetPathName")) in [original, *paths]:
+            clean(opened)
     results = []
+    failure = None
     try:
         for source, dest in zip(paths, outputs, strict=True):
-            cad.open_file(app, str(source))
+            opened = cad.open_file(app, str(source))
             doc = active(app)
             if Path(invoke(doc, "GetPathName")) != source:
                 raise RuntimeError("Active drawing changed")
+            clean(doc)
             invoke(doc, "ClearSelection2", True)
             with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
                 path = Path(tmp) / dest.name
@@ -188,8 +228,17 @@ def batch(app, files):
                 with path.open("rb") as fh:
                     cad.require(fh.read(5) == b"%PDF-", "Invalid PDF")
                 path.rename(dest)
-            results.append(str(dest))
-    finally:
-        if Path(invoke(active(app), "GetPathName")) != original:
+            results.append({"path": str(dest), "open_warnings": opened["warnings"]})
+    except Exception as exc:
+        failure = exc
+    try:
+        current = get(app, "ActiveDoc")
+        if not current or Path(invoke(current, "GetPathName")) != original:
             cad.open_file(app, str(original))
+    except Exception as restore:
+        raise RuntimeError(
+            f"Restore failed: {restore}. Export error: {failure}. Created: {results}"
+        ) from restore
+    if failure:
+        raise RuntimeError(f"Export failed: {failure}. Created: {results}") from failure
     return {"pdfs": results}
