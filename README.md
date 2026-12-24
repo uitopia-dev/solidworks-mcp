@@ -29,6 +29,8 @@ Generate a three-view assembly drawing, list views and add a BOM, balloons, stra
 
 [Tool reference](docs/tools.md) — Manage properties, configurations and references. Compare reports, capture views and package or convert files.
 
+[Tool reference](docs/tools.md) — Improve workspace file protection, COM errors, input checks and setup diagnostics.
+
 ## See it in action
 
 > How large is the active part along X, Y and Z? Show the coordinates you used.
@@ -45,6 +47,8 @@ Generate a three-view assembly drawing, list views and add a BOM, balloons, stra
 Subtracting each minimum from its maximum gives **400 × 260 × 50 mm**. These are approximate axis-aligned extents. Use the model's dimensioning and measurement tools for tolerance checks.
 
 ## Quick start
+
+Run `./setup.ps1` once and copy its final JSON for a local stdio client. Use `./setup.ps1 -CheckOnly` to diagnose an existing install. [Details](docs/tools.md#installation-and-compatibility)
 
 1. On Windows, install 64-bit Python 3.13 and make sure `python --version` resolves to it. Download this repository as a ZIP and extract it, or clone it.
 2. Open PowerShell in the directory containing `setup.ps1`. Choose one setup command below.
@@ -123,7 +127,7 @@ These items are under consideration. Priorities and scope may change.
 - [x] Insert components into assemblies
 - [x] Expand sketch and solid modeling tools
 - [x] Manage design data and batch exports
-- [ ] Simplify setup and strengthen file protection
+- [x] Simplify setup and strengthen file protection
 - [ ] Verify all tools in design workflows before the first stable release
 
 ## Not planned

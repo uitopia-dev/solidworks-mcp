@@ -146,3 +146,11 @@ Workspace mode adds these tools. Inspect the active file and configuration befor
 | `pack_and_go` | Supply a new ZIP `filepath`. Save all references first. Requires unique native filenames inside the workspace. Includes suppressed and Toolbox references. Excludes extra drawings and simulation results. |
 
 Pack and Go uses Windows PowerShell and the signed SOLIDWORKS interop assembly from the running installation under Program Files. It checks the process, active file and ZIP manifest. Check the archive before sharing. No vendor DLL is distributed.
+
+## Installation and compatibility
+
+Run `./setup.ps1` from the extracted source directory in PowerShell. It creates a local Python 3.13 x64 environment, checks dependencies and tests both tool sets. Copy only the final JSON object into a compatible stdio client's settings, merging existing entries. To generate settings for editing, pass `-Workspace` with an existing local directory. Use `-CheckOnly` to repeat checks without installing or registering anything.
+
+The server uses late binding. Missing COM members report their API name. Registry discovery estimates the release year from the revision and falls back to the general key for unknown revision formats. The native packaging adapter is isolated in sw_pack.py. Results on 2026 SP2.1 do not imply support for another release.
+
+Editing refuses read-only and hard-linked inputs. Saving in place returns the backup path and raw SOLIDWORKS warning code. Treat nonzero warnings as a reason to inspect the result. Use JSON numbers and booleans directly, not strings.

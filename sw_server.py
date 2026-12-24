@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import Field, StrictInt
 
 import sw_assembly as assembly
 import sw_model as model
@@ -37,7 +37,7 @@ class DesktopServer(FastMCP):
 server = DesktopServer("SOLIDWORKS Local")
 lock = Lock()
 read = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
-limit_type = Annotated[int, Field(ge=1, le=500)]
+limit_type = Annotated[int, Field(strict=True, ge=1, le=500)]
 trusted = allowed_addins()
 
 
@@ -179,7 +179,9 @@ def sw_get_assembly_mates() -> dict[str, Any]:
 if trusted:
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
-    def sw_set_addin(name: str, action: Literal["load", "unload"], pid: int) -> dict[str, Any]:
+    def sw_set_addin(
+        name: str, action: Literal["load", "unload"], pid: StrictInt
+    ) -> dict[str, Any]:
         """Load or unload a trusted DLL by configured stem. Confirm target PID first."""
         if name not in trusted:
             raise ValueError("Add-in not allowlisted.")

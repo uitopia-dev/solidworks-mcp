@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- Improve workspace file protection, COM errors, input checks and setup diagnostics.
+
 ## 0.8.0
 
 - Manage properties, configurations and references. Compare reports, capture views and package or convert files.

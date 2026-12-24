@@ -45,6 +45,8 @@ def path_for(name, suffixes, *, output=False):
     if output:
         if path.exists() or not path.parent.is_dir():
             raise ValueError("Choose an unused filename in an existing directory")
+    elif path.is_file() and path.stat().st_nlink > 1:
+        raise ValueError("Use a private copy instead of a hard-linked document")
     elif not path.is_file():
         raise FileNotFoundError(name)
     return path
@@ -119,6 +121,8 @@ def save(doc, filepath=None):
         error = invoke(doc, "SaveAs3", str(path), 0, 1)
     else:
         path = path_for(invoke(doc, "GetPathName"), [suffix])
+        if invoke(doc, "IsOpenedReadOnly"):
+            raise ValueError("Cannot overwrite a read-only document")
         backup = backup_document(path)
         err, warn = [VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0) for _ in range(2)]
         ok = invoke(doc, "Save3", 1, err, warn)
@@ -128,6 +132,7 @@ def save(doc, filepath=None):
     result = {"path": str(path), "bytes": path.stat().st_size}
     if filepath is None:
         result["backup"] = str(backup)
+        result["warnings"] = warn.value
     return result
 
 
@@ -318,6 +323,8 @@ def drawing(app, filepath, template=None, pdf=False):
     path = path_for(filepath, [".slddrw"], output=True)
     if pdf:
         export = path_for(str(path.with_suffix(".pdf")), [".pdf"], output=True)
+    if conflicting_document(app, path):
+        raise ValueError("Drawing name conflicts with an open document")
     sheet = new(app, 3, template)
     require(invoke(sheet, "Create3rdAngleViews2", str(model)), "Third-angle views failed")
     geometry = rebuilt_views(sheet, model)

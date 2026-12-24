@@ -28,6 +28,24 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sw_cad.path_for("file.pdf", [".pdf"], output=True)
 
+    def test_hardlink_input_is_rejected(self):
+        source = self.root / "a.sldprt"
+        source.write_bytes(b"original")
+        target = self.root / "b.sldprt"
+        target.hardlink_to(source)
+        with self.assertRaisesRegex(ValueError, "hard-linked"):
+            sw_cad.path_for(str(target), sw_cad.TYPES)
+
+    def test_readonly_save_refused_before_backup(self):
+        source = self.root / "a.sldprt"
+        source.write_bytes(b"original")
+        with (
+            patch("sw_cad.invoke", side_effect=[1, str(source), True]),
+            self.assertRaisesRegex(ValueError, "read-only"),
+        ):
+            sw_cad.save(None)
+        self.assertFalse((self.root / "a.sldprt.bak").exists())
+
     def test_unit_scaling(self):
         self.assertAlmostEqual(sw_cad.SCALE["inch"] * 12, sw_cad.SCALE["foot"])
 

@@ -7,9 +7,20 @@ from pathlib import Path
 import pythoncom as com
 
 
+def product_year(revision):
+    major = str(revision).split(".")[0]
+    return int(major) + 1992 if major.isdecimal() and 1 <= len(major) <= 3 else None
+
+
 def invoke(obj, name, *args, prop=False):
     kind = com.DISPATCH_PROPERTYGET if prop else com.DISPATCH_METHOD
-    return obj.Invoke(obj.GetIDsOfNames(name), 0, kind, True, *args)
+    try:
+        member = obj.GetIDsOfNames(name)
+        return obj.Invoke(member, 0, kind, True, *args)
+    except com.com_error as exc:
+        if exc.hresult & 0xFFFFFFFF in (0x80020006, 0x80020003):
+            raise RuntimeError(f"{name} unavailable for this SOLIDWORKS object or version") from exc
+        raise
 
 
 def get(obj, name):
@@ -71,8 +82,8 @@ def addins(revision):
     # Use registered product keys, including versions with year-specific add-ins.
     root = r"SOFTWARE\SolidWorks"
     result = {}
-    year = int(revision.split(".")[0]) + 1992
-    for sub in ["Addins", f"SOLIDWORKS {year}\\Addins"]:
+    year = product_year(revision)
+    for sub in ["Addins", f"SOLIDWORKS {year}\\Addins"] if year else ["Addins"]:
         try:
             with reg.OpenKey(reg.HKEY_LOCAL_MACHINE, root + "\\" + sub) as key:
                 for i in range(reg.QueryInfoKey(key)[0]):

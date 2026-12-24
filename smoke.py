@@ -12,11 +12,12 @@ async def main():
     if "--live" in sys.argv and "--live-assembly" in sys.argv:
         raise ValueError("Choose either part or assembly live mode")
     workspace = "--workspace" in sys.argv
+    root = Path(sys.argv[sys.argv.index("--root") + 1]) if "--root" in sys.argv else Path.cwd()
     params = StdioServerParameters(
         command=sys.executable,
         args=[str(Path(__file__).with_name("sw_server.py"))],
         env={
-            "SW_MCP_WORKSPACE": str(Path.cwd()) if workspace else "",
+            "SW_MCP_WORKSPACE": str(root) if workspace else "",
         },
     )
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
@@ -62,6 +63,10 @@ async def main():
             } <= names
             print(f"Workspace: {len(names)} tools")
             for tool, args in [
+                ("chamfer_edges", {"angle": True}),
+                ("save_document", {"filepath": False}),
+                ("close_document", {"save": "true"}),
+                ("draw_circle", {"radius": True}),
                 ("set_dimension", {"name": "D1@Boss", "value": True, "unit": "mm"}),
                 ("hole_wizard", {"x_mm": False, "y_mm": 1, "z_mm": 0, "diameter_mm": 4}),
             ]:

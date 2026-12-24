@@ -9,6 +9,10 @@ import sw_server as api
 
 
 class ServerTests(unittest.TestCase):
+    def test_version_detection(self):
+        self.assertEqual(sw_com.product_year("34.2.1"), 2026)
+        self.assertIsNone(sw_com.product_year("unknown"))
+
     def test_missing_document(self):
         with (
             patch("sw_com.get", return_value=None),

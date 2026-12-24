@@ -5,7 +5,7 @@ import os
 from typing import Annotated, Any, Literal
 
 from mcp.types import ToolAnnotations
-from pydantic import Field, FiniteFloat, PositiveFloat, StrictBool
+from pydantic import Field, PositiveFloat, StrictBool
 
 import sw_assembly as assembly
 import sw_cad as cad
@@ -18,7 +18,7 @@ import sw_pack as pack
 from sw_com import active, invoke
 
 Unit = Literal["mm", "cm", "m", "inch", "foot"]
-Length = Annotated[PositiveFloat, Field(allow_inf_nan=False)]
+Length = Annotated[PositiveFloat, Field(strict=True, allow_inf_nan=False)]
 Plane = Literal["Front", "Top", "Right"]
 Number = Annotated[float, Field(strict=True, allow_inf_nan=False)]
 Point = tuple[Number, Number, Number]
@@ -50,6 +50,8 @@ def register(server, run, read):
             name = invoke(doc, "GetPathName")
             if name:
                 cad.path_for(name, cad.TYPES)
+                if invoke(doc, "IsOpenedReadOnly"):
+                    raise ValueError("Workspace editing requires a writable copy")
                 return fn(app, doc) if with_app else fn(doc)
             key = draft_key(app, doc)
             if key not in pending:
@@ -101,10 +103,18 @@ def register(server, run, read):
     @add
     def save_document(filepath: str | None = None) -> Result:
         """Save in place, or save as a new native file within the workspace."""
-        return edit(lambda doc: cad.save(doc, filepath))
+
+        def save_checked(app, doc):
+            if filepath:
+                path = cad.path_for(filepath, cad.TYPES, output=True)
+                if cad.conflicting_document(app, path):
+                    raise ValueError("Another document has this name")
+            return cad.save(doc, filepath)
+
+        return edit(save_checked, with_app=True)
 
     @add
-    def close_document(save: bool = False) -> Result:
+    def close_document(save: StrictBool = False) -> Result:
         """Close the active document. Reject unsaved changes unless saving first."""
         return run(lambda app: cad.close(app, save))
 
@@ -130,7 +140,7 @@ def register(server, run, read):
 
     @add
     def create_sketch_on_face(
-        x: FiniteFloat = 0, y: FiniteFloat = 0, z: FiniteFloat = 0, unit: Unit | None = None
+        x: Number = 0, y: Number = 0, z: Number = 0, unit: Unit | None = None
     ) -> Result:
         """Start a sketch inside one planar face at model coordinates. Avoid boundary points."""
         point = tuple(v * scale(unit) for v in (x, y, z))
@@ -151,10 +161,10 @@ def register(server, run, read):
 
     @add
     def draw_line(
-        x1: FiniteFloat = 0,
-        y1: FiniteFloat = 0,
-        x2: FiniteFloat = 100,
-        y2: FiniteFloat = 0,
+        x1: Number = 0,
+        y1: Number = 0,
+        x2: Number = 100,
+        y2: Number = 0,
         unit: Unit | None = None,
     ) -> Result:
         """Draw a line in active sketch coordinates."""
@@ -164,17 +174,17 @@ def register(server, run, read):
 
     @add
     def draw_circle(
-        x: FiniteFloat = 0, y: FiniteFloat = 0, radius: Length = 25, unit: Unit | None = None
+        x: Number = 0, y: Number = 0, radius: Length = 25, unit: Unit | None = None
     ) -> Result:
         """Draw a circle by center and radius."""
         return draw("CreateCircleByRadius", unit, [x, y, 0, radius])
 
     @add
     def draw_rectangle(
-        x1: FiniteFloat = -50,
-        y1: FiniteFloat = -25,
-        x2: FiniteFloat = 50,
-        y2: FiniteFloat = 25,
+        x1: Number = -50,
+        y1: Number = -25,
+        x2: Number = 50,
+        y2: Number = 25,
         unit: Unit | None = None,
     ) -> Result:
         """Draw a rectangle from opposite corners."""
@@ -184,11 +194,11 @@ def register(server, run, read):
 
     @add
     def draw_arc(
-        cx: FiniteFloat = 0,
-        cy: FiniteFloat = 0,
+        cx: Number = 0,
+        cy: Number = 0,
         radius: Length = 25,
-        start_angle: FiniteFloat = 0,
-        end_angle: FiniteFloat = 90,
+        start_angle: Number = 0,
+        end_angle: Number = 90,
         unit: Unit | None = None,
     ) -> Result:
         """Draw a counterclockwise arc. Angles in degrees from +X."""
@@ -203,10 +213,10 @@ def register(server, run, read):
 
     @add
     def draw_polygon(
-        cx: FiniteFloat = 0,
-        cy: FiniteFloat = 0,
+        cx: Number = 0,
+        cy: Number = 0,
         radius: Length = 25,
-        sides: Annotated[int, Field(ge=3, le=100)] = 6,
+        sides: Annotated[int, Field(strict=True, ge=3, le=100)] = 6,
         unit: Unit | None = None,
     ) -> Result:
         """Draw a regular polygon with a vertex on the positive X radius."""
@@ -216,9 +226,9 @@ def register(server, run, read):
     @add
     def extrude_sketch(
         depth: Length = 10,
-        both_directions: bool = False,
+        both_directions: StrictBool = False,
         unit: Unit | None = None,
-        reverse: bool = False,
+        reverse: StrictBool = False,
     ) -> Result:
         """Boss extrude the active or selected sketch. Depth per direction."""
         return edit(
@@ -228,10 +238,10 @@ def register(server, run, read):
     @add
     def cut_extrude(
         depth: Length = 10,
-        through_all: bool = False,
-        both_directions: bool = False,
+        through_all: StrictBool = False,
+        both_directions: StrictBool = False,
         unit: Unit | None = None,
-        reverse: bool = False,
+        reverse: StrictBool = False,
     ) -> Result:
         """Cut using an active or selected sketch."""
         return edit(
@@ -248,14 +258,16 @@ def register(server, run, read):
     @add
     def chamfer_edges(
         distance: Length = 2,
-        angle: Annotated[float, Field(gt=0, lt=90)] = 45,
+        angle: Annotated[float, Field(strict=True, gt=0, lt=90)] = 45,
         unit: Unit | None = None,
     ) -> Result:
         """Chamfer preselected edges by distance and angle in degrees."""
         return edit(lambda doc: cad.edge_finish(doc, scaled_size(distance, unit), angle))
 
     @add
-    def drawing_generate(filepath: str, template: str | None = None, pdf: bool = False) -> Result:
+    def drawing_generate(
+        filepath: str, template: str | None = None, pdf: StrictBool = False
+    ) -> Result:
         """Create a third-angle three-view SLDDRW from a saved model. Optional PDF and .drwdot."""
         return run(lambda app: cad.drawing(app, filepath, template, pdf))
 
