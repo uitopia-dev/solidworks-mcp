@@ -116,9 +116,10 @@ def snapshot(doc, baseline=None):
     if f:
         raise ValueError("Feature limit exceeded")
     state = {"features": rows, "properties": properties(doc, "")["properties"]}
-    if invoke(doc, "GetType") in (1, 2):
+    kind = invoke(doc, "GetType")
+    if kind in (1, 2):
         state["configuration"] = model.config(doc)
-    if invoke(doc, "GetType") == 1:
+    if kind == 1:
         dims = model.dimensions(doc, None, 500)
         state["dimensions"] = {r["name"]: [r["value"], r["unit"]] for r in dims["dimensions"]}
         state["dimension_limit"] = dims["truncated"]
