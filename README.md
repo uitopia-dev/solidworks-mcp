@@ -8,14 +8,18 @@ Connect Codex or another local stdio MCP client to a running SOLIDWORKS session.
 
 ## Status
 
-**Experimental.** Tested on Windows x64 with Python 3.13 and SOLIDWORKS 2026 SP2.1. Other SOLIDWORKS versions are untested.
+**Experimental.** Tested on Windows x64 with Python 3.13 and SOLIDWORKS Design Premium for Students 2026 SP2.1 (34.2.1). Other SOLIDWORKS versions are untested.
 
 | Mode | What you can do | Limits |
 | --- | --- | --- |
 | Read-only (default) | Inspect features, dimensions, material, mass and center of mass | No editing or saving |
-| [Workspace](docs/workflows.md) | Edit dimensions and materials, add ISO holes, export STEP/STL and generate SLDDRW/PDF drawings | No automatic dimensions. Assembly support covers new documents only |
+| [Workspace](docs/workflows.md) | Edit dimensions and materials, add ISO holes, export STEP/STL and generate SLDDRW/PDF drawings | No automatic dimensions. Assembly editing is limited to creation |
 
 [Part tool examples](docs/tools.md#part-tools) · [Download releases](https://github.com/uitopia-dev/solidworks-mcp/releases)
+
+### [Assembly analysis](docs/tools.md#assembly-analysis)
+
+> List every component, including nested parts. Flag missing references, total quantities by configuration and export a CSV. Check for interference in my workspace copy.
 
 ## See it in action
 

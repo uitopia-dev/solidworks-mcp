@@ -66,3 +66,18 @@ A registered add-in may be unloaded. Registration alone does not establish licen
 See [diagnostics](troubleshooting.md) for missing documents and COM errors.
 
 For editing and file generation, see the [workspace tool guide](workflows.md).
+
+## Assembly analysis
+
+Use a fully resolved assembly in its active configuration. Run `python smoke.py --live-assembly` to exercise the four read-only reports. The tests used a nested assembly with three block instances.
+
+| Tool | Result |
+| --- | --- |
+| `sw_get_assembly_tree` | Occurrences with parent names, paths, referenced configurations, suppression codes and fixed state. Check missing, unresolved and unloaded lists. Network and virtual paths may have unknown status. Limit 10,000 occurrences. |
+| `sw_get_assembly_bom` | Parts-only rollup by path and configuration excluding suppressed or BOM-excluded branches. Inspect `incomplete` before use. Missing and mismatched entries are omitted. Mass is nominal part mass when the loaded configuration matches. Null means unknown. |
+| `sw_get_assembly_mass` | SOLIDWORKS mass in kg, center in model mm and volume in mm³. Check materials and overrides. |
+| `sw_get_assembly_mates` | Top-level mate feature type, name, suppression and rebuild codes. |
+| `export_bom` | Workspace only. Pass `{"filepath":"parts.csv"}` for a new UTF-8 CSV. Check the returned incomplete list separately. |
+| `check_interferences` | Workspace only. Returns occurrence names, volume in mm³, ignored and possible flags. Uses current detection options. May change the display or mark the document modified. |
+
+A parts-only report does not reproduce custom drawing BOM rules. Empty interference results depend on the loaded components and current settings.

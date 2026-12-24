@@ -8,14 +8,18 @@ Codex などの MCP クライアントから、起動中の SOLIDWORKS に接続
 
 ## 現在の対応状況
 
-**実験段階です。** Windows x64、Python 3.13、SOLIDWORKS 2026 SP2.1 で動作を確認しました。他の SOLIDWORKS バージョンは未検証です。
+**実験段階です。** Windows x64、Python 3.13、SOLIDWORKS Design Premium for Students 2026 SP2.1（学生版、34.2.1）で動作を確認しました。他の SOLIDWORKS バージョンは未検証です。
 
 | モード | できること | 制限 |
 | --- | --- | --- |
 | 読み取り専用（既定） | 文書、寸法、材質、質量、重心などを確認 | モデルの編集や保存はできません |
-| [編集モード](docs/workflows.md) | 寸法・材質変更、ISO 穴作成、STEP・STL 出力、三面図と PDF の生成 | 寸法は自動記入されません。アセンブリは新規作成のみです |
+| [編集モード](docs/workflows.md) | 寸法・材質変更、ISO 穴作成、STEP・STL 出力、三面図と PDF の生成 | 寸法は自動記入されません。アセンブリの編集は新規作成のみです |
 
 [部品操作の例](docs/tools.md#part-tools) · [リリース一覧](https://github.com/uitopia-dev/solidworks-mcp/releases)
+
+### [アセンブリ解析](docs/tools.md#assembly-analysis)
+
+> サブアセンブリを含めて構成と参照切れを調べ、構成別の部品数と質量を CSV に出力して。作業用コピーで干渉も確認して。
 
 ## 使用例
 

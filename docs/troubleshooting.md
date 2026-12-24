@@ -7,7 +7,7 @@ First, isolate the failing layer. Run these commands from the checkout in PowerS
 | Check | What it proves |
 | --- | --- |
 | `python --version` | The interpreter on PATH matches the intended version |
-| `.\.venv\Scripts\python.exe smoke.py` | The server starts, advertises eleven tools and rejects an invalid limit |
+| `.\.venv\Scripts\python.exe smoke.py` | The server starts, advertises 15 tools and rejects an invalid limit |
 | `.\.venv\Scripts\python.exe smoke.py --live` | The default tools can query a running session with a solid part open |
 
 ### Client cannot find the tools / ツールが表示されない
