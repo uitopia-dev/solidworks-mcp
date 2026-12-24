@@ -116,11 +116,11 @@ The adapter connects on each call using `SldWorks.Application`. It uses late bin
 
 These items are under consideration. Priorities and scope may change.
 
-- [ ] Test additional SOLIDWORKS versions
 - [x] Insert components into assemblies
-- [ ] Verify automatic dimension placement across drawing types
-- [ ] Explore CAM integration with a review step before NC file export
-- [ ] Support installation via PyPI and `uvx` and list the server in the MCP Registry
+- [ ] Expand sketch and solid modeling tools
+- [ ] Manage design data and batch exports
+- [ ] Simplify setup and strengthen file protection
+- [ ] Verify all tools in design workflows before the first stable release
 
 ## Not planned
 
