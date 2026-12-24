@@ -231,6 +231,8 @@ def fastener(doc, point, style, size, depth):
         raise ValueError("Invalid point or depth")
     if len(invoke(doc, "GetBodies2", 0, False) or ()) != 1:
         raise ValueError("Choose a single solid part")
+    if style == "tap" and depth <= 2 * size:
+        raise ValueError("Allow more drill depth than the default two-diameter thread length")
     kind, fast = {"counterbore": (0, 139), "countersink": (1, 140), "tap": (4, 147)}[style]
     xyz = tuple(v / 1000 for v in point)
     face = cad.planar_face(doc, xyz)

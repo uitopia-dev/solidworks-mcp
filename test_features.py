@@ -33,6 +33,16 @@ class Features(unittest.TestCase):
         ):
             f.selection(None, [(4, 2), (22,)], [2, 1])
 
+    def test_short_tap_rejected_before_selection(self):
+        with (
+            patch.object(f.model, "ready"),
+            patch.object(f, "invoke", return_value=[1]),
+            patch.object(f.cad, "planar_face") as select,
+            self.assertRaisesRegex(ValueError, "drill depth"),
+        ):
+            f.fastener(None, (0, 0, 0), "tap", 5, 9)
+        select.assert_not_called()
+
     def test_mirror_order(self):
         with (
             patch.object(f.model, "ready"),

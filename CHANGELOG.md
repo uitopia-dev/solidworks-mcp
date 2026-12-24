@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+
+- **Migration** — Automatic dimensioning is now off by default. Enable `SW_MCP_EXPERIMENTAL_DIMENSIONS=1` in workspace mode only when testing on copies. A nonzero API result can leave dimensions in the drawing.
+- Reject short tapped-hole drill depths before feature creation. Check all registered schemas for unknown arguments, including developer modes.
+
 ## 0.9.0
 
 - Improve workspace file protection, COM errors, input checks and setup diagnostics.

@@ -106,7 +106,7 @@ Use `drawing_generate` on a saved workspace part or assembly, then call `drawing
 | `drawing_views` | `{}` returns sheet size, names, scale, outline, model paths and dimension counts. |
 | `drawing_bom` | `{"view":"Drawing View1","x_mm":175,"y_mm":190}` places the top left corner of a parts-only assembly BOM. Check `fits_sheet`. |
 | `drawing_balloons` | `{"view":"Drawing View2"}` uses SOLIDWORKS defaults. Check item numbers against the table. |
-| `drawing_auto_dimension` | `{"view":"Drawing View3"}` adds baseline dimensions to an undimensioned view. Experimental. A nonzero API status sets `success=false` even if dimensions appear. Do not retry blindly. |
+| `drawing_auto_dimension` | `{"view":"Drawing View3"}` adds baseline dimensions to an undimensioned view. Experimental. Requires `SW_MCP_EXPERIMENTAL_DIMENSIONS=1` in workspace mode. A nonzero API status sets `success=false` even if dimensions appear. Do not retry blindly. |
 | `drawing_section` | `{"view":"Drawing View1","label":"A","start_mm":[0,-30],"end_mm":[0,30],"sheet_mm":[120,84]}` |
 | `drawing_detail` | `{"view":"Drawing View1","label":"B","center_mm":[-35,8],"radius_mm":9,"scale":2,"sheet_mm":[135,150]}` |
 | `drawing_batch_pdf` | `{"files":["plate.slddrw","frame.slddrw"]}` creates adjacent PDFs for 1–30 saved drawings. Existing PDFs are refused. |
@@ -126,7 +126,7 @@ Select entities in SOLIDWORKS in the order shown, then call the tool. Use worksp
 | `pattern_feature` | Reference axis then feature for linear or circular. Pass `kind`, `count` including seed (2–100) and for linear also `pitch_mm`. For mirror select plane then feature, pass only `kind`. |
 | `shell_part` | `{"opening_mm":[10,20,20],"thickness_mm":2}` removes one planar face. |
 | `suppress_feature` | Pass the exact feature name and a boolean `suppressed`. Check dependent features after rebuilding. |
-| `fastener_hole` | `{"point_mm":[20,15,20],"style":"tap","size":"M5","drill_depth_mm":15}`. Blind ISO tap, counterbore or countersink. Uses local Hole Wizard data. Check drill and thread depths separately. |
+| `fastener_hole` | `{"point_mm":[20,15,20],"style":"tap","size":"M5","drill_depth_mm":15}`. Blind ISO tap, counterbore or countersink. Uses local Hole Wizard data. Check drill and thread depths separately. For taps, specify a drill depth greater than twice the nominal diameter to allow for the default thread depth. This conservative input guard reflects an M5 test on one installation. It is not a machining standard. |
 
 The live test used horizontal constraint, a line dimension, reference-axis revolved boss and cut, sweep, loft, linear and circular patterns, mirror, shell, suppression and M5 holes. Other sizes and combinations require local validation.
 

@@ -378,10 +378,12 @@ def register(server, run, read):
         """List exact view names, scales and outlines on the current workspace sheet in mm."""
         return run(lambda app: sheets.list_views(active(app)))
 
-    @add
-    def drawing_auto_dimension(view: str) -> Result:
-        """Automatically dimension an undimensioned view with baseline dimensions. Review placement."""
-        return edit(lambda doc: sheets.dimensions(doc, view))
+    if os.getenv("SW_MCP_EXPERIMENTAL_DIMENSIONS") == "1":
+
+        @add
+        def drawing_auto_dimension(view: str) -> Result:
+            """Experimental baseline dimensions. Check success and inspect placement before saving."""
+            return edit(lambda doc: sheets.dimensions(doc, view))
 
     @add
     def drawing_bom(view: str, x_mm: Number, y_mm: Number) -> Result:

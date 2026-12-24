@@ -23,7 +23,7 @@ Connect Codex or another local stdio MCP client to a running SOLIDWORKS session.
 
 ### Drawing automation
 
-Generate a three-view assembly drawing, list views and add a BOM, balloons, straight sections or circular details. Batch-export saved drawings to PDF. **Review before saving.** Automatic dimensions can appear even when SOLIDWORKS reports status 1. Check placement and the returned warning.
+Generate a three-view assembly drawing, list views and add a BOM, balloons, straight sections or circular details. Batch-export saved drawings to PDF. **Review before saving.** Set `SW_MCP_EXPERIMENTAL_DIMENSIONS=1` in workspace mode to opt in. Automatic dimensions can appear even when SOLIDWORKS reports status 1. Check placement and the returned warning.
 
 [Tool reference](docs/tools.md) — Add sketch constraints, dimensions, revolved features, sweeps, lofts, patterns, shells and ISO fastener holes.
 
