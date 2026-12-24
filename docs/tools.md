@@ -96,3 +96,19 @@ Use a saved, writable workspace assembly outside sketch or in-context edit mode.
 | `add_plane_mate` | `{"first":"plate-1","second":"plate-2","plane_a":"Front","plane_b":"Top","kind":"distance","distance_mm":5}`. Front/Top/Right identify the first three reference planes. Also supports coincident and parallel without distance. |
 | `delete_mate` | Pass the exact mate name from the report. Deletes the feature across configurations. Use only for coincident, parallel or distance mates. |
 | `rebuild_assembly` | Force a top-level rebuild and inspect mate codes. |
+
+## Drawing automation
+
+Use `drawing_generate` on a saved workspace part or assembly, then call `drawing_views` on the saved drawing. Use exact localized names from its results. Sheet coordinates in mm start at the lower left. Section and detail geometry uses the parent view sketch coordinates in mm. Examples assume a 297 × 210 mm sheet. Adapt them to your geometry and view scale.
+
+| Tool | Example |
+| --- | --- |
+| `drawing_views` | `{}` returns sheet size, names, scale, outline, model paths and dimension counts. |
+| `drawing_bom` | `{"view":"Drawing View1","x_mm":175,"y_mm":190}` places the top left corner of a parts-only assembly BOM. Check `fits_sheet`. |
+| `drawing_balloons` | `{"view":"Drawing View2"}` uses SOLIDWORKS defaults. Check item numbers against the table. |
+| `drawing_auto_dimension` | `{"view":"Drawing View3"}` adds baseline dimensions to an undimensioned view. Experimental. A nonzero API status sets `success=false` even if dimensions appear. Do not retry blindly. |
+| `drawing_section` | `{"view":"Drawing View1","label":"A","start_mm":[0,-30],"end_mm":[0,30],"sheet_mm":[120,84]}` |
+| `drawing_detail` | `{"view":"Drawing View1","label":"B","center_mm":[-35,8],"radius_mm":9,"scale":2,"sheet_mm":[135,150]}` |
+| `drawing_batch_pdf` | `{"files":["plate.slddrw","frame.slddrw"]}` creates adjacent PDFs for 1–30 saved drawings. Existing PDFs are refused. |
+
+Exit block and sheet-format editing before use. Check for empty views, clipping, overlapping annotations, correct scale and dimensions. Errors may leave unsaved geometry. Batch export keeps opened drawings open, reports load warnings and attempts to restore the original active drawing. Previously exported PDFs remain if an error occurs. Warning 128 means already open in the tested version.

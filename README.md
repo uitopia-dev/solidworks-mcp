@@ -13,13 +13,17 @@ Connect Codex or another local stdio MCP client to a running SOLIDWORKS session.
 | Mode | What you can do | Limits |
 | --- | --- | --- |
 | Read-only (default) | Inspect features, dimensions, material, mass and center of mass | No editing or saving |
-| [Workspace](docs/workflows.md) | Edit dimensions and materials, add ISO holes, export STEP/STL and generate SLDDRW/PDF drawings | No automatic dimensions. [Assembly edits](docs/tools.md#assembly-edits) require a saved workspace assembly |
+| [Workspace](docs/workflows.md) | Edit dimensions and materials, add ISO holes, export STEP/STL and generate SLDDRW/PDF drawings | [Automatic dimensions](docs/tools.md#drawing-automation) are experimental. [Assembly edits](docs/tools.md#assembly-edits) require a saved workspace assembly |
 
 [Part tool examples](docs/tools.md#part-tools) · [Download releases](https://github.com/uitopia-dev/solidworks-mcp/releases)
 
 ### [Assembly analysis](docs/tools.md#assembly-analysis)
 
 > List every component, including nested parts. Flag missing references, total quantities by configuration and export a CSV. Check for interference in my workspace copy.
+
+### Drawing automation
+
+Generate a three-view assembly drawing, list views and add a BOM, balloons, straight sections or circular details. Batch-export saved drawings to PDF. **Review before saving.** Automatic dimensions can appear even when SOLIDWORKS reports status 1. Check placement and the returned warning.
 
 ## See it in action
 
@@ -114,7 +118,7 @@ These items are under consideration. Priorities and scope may change.
 
 - [ ] Test additional SOLIDWORKS versions
 - [x] Insert components into assemblies
-- [ ] Place dimensions automatically on three-view drawings
+- [ ] Verify automatic dimension placement across drawing types
 - [ ] Explore CAM integration with a review step before NC file export
 - [ ] Support installation via PyPI and `uvx` and list the server in the MCP Registry
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Inspect drawing views, add BOM tables, balloons, sections and details, and export batches of PDFs. Experimental automatic dimensions can return a nonzero status after insertion. Review before saving.
+
 ## 0.5.0
 
 - Insert, replace, position, fix and suppress assembly components. Manage reference-plane mates, switch configurations and check rebuilds.
