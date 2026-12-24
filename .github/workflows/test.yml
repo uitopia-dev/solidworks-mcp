@@ -1,0 +1,28 @@
+name: Windows tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements-lock.txt ruff
+      - run: ruff check .
+      - run: python -m unittest -v
+      - run: python smoke.py
+      - run: python smoke.py --workspace
+      - name: Build and install wheel
+        shell: pwsh
+        run: |
+          python -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip wheel --no-deps -w dist .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --no-deps (Get-ChildItem dist/*.whl).FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location $env:RUNNER_TEMP
+          python -I -c "import sw_server; print(sw_server.__file__)"

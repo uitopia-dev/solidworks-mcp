@@ -1,0 +1,146 @@
+# SOLIDWORKS Local MCP
+
+[English](README.md) · **日本語** · [ツール仕様](docs/tools.md) · [トラブル対応](docs/troubleshooting.md) · [開発参加](CONTRIBUTING.md)
+
+Codex などの MCP クライアントから、起動中の SOLIDWORKS に接続します。開いている部品の大きさを調べたり、穴付きプレートを作成して三面図を PDF に出力したりできます。専用アドインは不要です。
+
+[セットアップ](#セットアップ) · [穴付きプレートの作成例](docs/workflows.md) · [ロードマップ](#ロードマップ)
+
+## 現在の対応状況
+
+**実験段階です。** Windows x64、Python 3.13、SOLIDWORKS 2026 SP2.1 で動作を確認しました。他の SOLIDWORKS バージョンは未検証です。
+
+| モード | できること | 制限 |
+| --- | --- | --- |
+| 読み取り専用（既定） | 文書、フィーチャー、選択状態、部品の概算サイズを確認 | モデルの編集や保存はできません |
+| [編集モード](docs/workflows.md) | 指定した作業フォルダーで部品を作成し、三面図を SLDDRW と PDF に出力 | 寸法は自動記入されません。アセンブリは新規作成のみです |
+
+## 使用例
+
+> 今開いている部品の X、Y、Z 方向の外形寸法を、計算に使った座標と一緒に教えて。
+
+SOLIDWORKS 2026 SP2.1 で `sw_get_part_bounds` を実行した結果です。
+
+```json
+{
+  "min_mm": [-200.0, -120.0, 0.0],
+  "max_mm": [200.0, 140.0, 50.0]
+}
+```
+
+各軸の最大座標から最小座標を引くと、外形の概算は **400 × 260 × 50 mm** です。公差の判定にはモデルの寸法や測定機能を使ってください。
+
+ほかにも「未保存の変更がある文書を一覧にして」「選択中の要素の種類と件数を確認して」と依頼できます。
+
+## セットアップ
+
+リポジトリをクローンするか ZIP を展開し、`setup.ps1` があるフォルダーに移動します。
+Windows x64、セットアップには Python 3.13 x64 が必要です。SOLIDWORKS と同じユーザー、同じ権限で実行してください。
+このリポジトリのルートで PowerShell を開きます。
+
+```powershell
+.\setup.ps1
+```
+
+Codex CLI に登録する場合は次を実行し、新しいセッションを開きます。
+同名の既存設定がある場合は先に内容を確認してください。
+
+```powershell
+.\setup.ps1 -RegisterCodex
+codex mcp list
+```
+
+登録解除は `codex mcp remove solidworks-local` です。
+他の stdio クライアントでは次のパスを実際の配置先に変更します。
+
+```json
+{
+  "mcpServers": {
+    "solidworks-local": {
+      "command": "C:/projects/sw-local-mcp/.venv/Scripts/python.exe",
+      "args": ["C:/projects/sw-local-mcp/sw_server.py"]
+    }
+  }
+}
+```
+
+SOLIDWORKS で部品を開き、「現在の部品の外形寸法とフィーチャーを確認して」と依頼してください。
+
+## 読み取り専用ツール
+
+| 名前 | 結果 |
+|---|---|
+| sw_get_status | リビジョン、プロセス ID、ライセンス種別の列挙値、管理対象 DLL 名 |
+| sw_list_documents | 開いている文書の一覧、パス、変更状態 |
+| sw_active_document | アクティブ文書の情報 |
+| sw_get_feature_tree | 最上位フィーチャーを走査順に取得。limit は 1～500 |
+| sw_get_selection | 選択件数、インデックス、種類の列挙値。limit は 1～500 |
+| sw_get_configurations | 部品・アセンブリの構成名 |
+| sw_get_part_bounds | 部品の概算外接箱の最小・最大座標（mm）。加工精度の判定には使えません |
+| sw_list_addins | PC に登録されたアドイン。読み込み状態は含みません |
+
+## 編集モード
+
+編集モードを使う場合は、通常の登録コマンドの代わりに次を実行します。
+
+```powershell
+New-Item -ItemType Directory -Force C:\CAD\MCP-Test
+.\setup.ps1 -RegisterCodex -Workspace C:\CAD\MCP-Test
+```
+
+上書き保存の前に、元のファイルを同じフォルダーの `.bak` にコピーします。
+
+### 設計データの扱い
+
+ツール応答にはローカルパスや設計情報が含まれ、接続先の AI クライアントに渡ります。機密データの取り扱いに注意してください。
+
+## アドイン開発用オプション（実験的）
+
+MCP クライアント側でサーバーの環境変数 `SW_MCP_ADDINS` に信頼するローカル DLL の絶対パスをセミコロン区切りで指定すると
+`sw_set_addin` が追加されます。例として `C:\dev\Example.dll` なら name は Example、
+action は load または unload、pid は sw_get_status の値を指定します。
+返却値 api_result は SOLIDWORKS API の生の戻り値です。DLL の登録やビルドは別途必要です。
+DLL は SOLIDWORKS 内でコードを実行します。第三者が変更できる場所を避け、実行前に変更を保存してください。
+2026 で純正 Autotrace の読み込み・解除はともに 0 を返しました。解除直後も DLL はメモリに残ったため、再ビルドの際はロックを確認してください。
+
+## 互換性とテスト
+
+sw_com.py に COM 接続とレジストリ参照を分離しています。年式指定のない ProgID と IDispatch を使い、
+呼び出しごとに接続し直します。複数の SOLIDWORKS を同時起動すると接続先を指定できません。実行中はアクティブ文書を切り替えず、手動で作成した部品は作業フォルダーに保存してから編集してください。
+アドイン列挙ではメジャーリビジョンから年式を推定します。
+2026 SP2.1 で確認済み。他バージョンは未検証です。
+更新後は部品を開いて以下のライブテストを実行してください。
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest -v
+.\.venv\Scripts\python.exe smoke.py
+.\.venv\Scripts\python.exe smoke.py --live
+```
+
+最初の 2 つは SOLIDWORKS のない Windows でも実行できます。最後のテストは起動中の実環境に接続します。
+接続に失敗した場合は起動状態、権限、モーダルダイアログを確認してください。
+
+## ロードマップ
+
+以下は開発候補です。優先順位や内容は変わることがあります。
+
+- [ ] 他の SOLIDWORKS バージョンで動作を検証する
+- [ ] 部品の寸法変更とアセンブリへの部品挿入に対応する
+- [ ] 三面図に寸法を自動配置する
+- [ ] NC ファイル出力前に加工内容を確認できる CAM 連携を検討する
+- [ ] PyPI と `uvx` で導入できるようにし、MCP Registry に掲載する
+
+## 対応予定のないこと
+
+- CNC への NC データの直接送信や機械の制御。
+- SOLIDWORKS 本体や専用 DLL の再配布、ライセンス認証の回避。
+
+## 関連ドキュメント
+
+- [アドイン開発モードの設定例](docs/addins.md)
+- [セキュリティと設計情報の扱い](SECURITY.md)
+- [変更履歴](CHANGELOG.md)
+
+## 公開について
+
+本プロジェクトは独立した非公式プロジェクトであり、Dassault Systèmes および Dassault Systèmes SolidWorks Corporation と提携、承認、後援、サポートの関係はありません。SOLIDWORKS は Dassault Systèmes SolidWorks Corporation またはその関連会社の商標または登録商標であり、ここでは互換性の説明のためだけに使用しています。SOLIDWORKS 本体、SDK DLL、CAD データは同梱しません。利用者自身のライセンス済み SOLIDWORKS が必要で、その利用条件に従う必要があります。本プロジェクトのコードには [MIT ライセンス](LICENSE) を適用します。外部パッケージにはそれぞれの利用条件が適用されます。本ソフトウェアは無保証で提供されます。製造に使う前に、CAD モデルと図面を必ず確認してください。

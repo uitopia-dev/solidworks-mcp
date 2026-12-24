@@ -1,0 +1,250 @@
+"""Register desktop tools without depending on any custom SOLIDWORKS add-in."""
+
+import math
+import os
+from typing import Annotated, Any, Literal
+
+from mcp.types import ToolAnnotations
+from pydantic import Field, FiniteFloat, PositiveFloat
+
+import sw_cad as cad
+from sw_com import active, invoke
+
+Unit = Literal["mm", "cm", "m", "inch", "foot"]
+Length = Annotated[PositiveFloat, Field(allow_inf_nan=False)]
+Result = dict[str, Any]
+
+
+def register(server, run, read):
+    if not os.environ.get("SW_MCP_WORKSPACE"):
+        return
+    cad.workspace()
+    write = ToolAnnotations(readOnlyHint=False, destructiveHint=True)
+
+    pending = set()
+
+    def draft_key(app, doc):
+        return (invoke(app, "GetProcessID"), invoke(doc, "GetType"), invoke(doc, "GetTitle"))
+
+    def create(kind, template):
+        def operation(app):
+            doc = cad.new(app, kind, template)
+            pending.add(draft_key(app, doc))
+            return cad.describe(doc)
+
+        return run(operation)
+
+    def edit(fn):
+        def operation(app):
+            doc = active(app)
+            name = invoke(doc, "GetPathName")
+            if name:
+                cad.path_for(name, cad.TYPES)
+                return fn(doc)
+            key = draft_key(app, doc)
+            if key not in pending:
+                raise ValueError("Save this external draft in the workspace before editing.")
+            result = fn(doc)
+            if invoke(doc, "GetPathName"):
+                pending.discard(key)
+            return result
+
+        return run(operation)
+
+    def add(fn):
+        return server.tool(annotations=write)(fn)
+
+    def query(fn):
+        return server.tool(annotations=read)(fn)
+
+    @query
+    def get_solidworks_info() -> Result:
+        """Get running revision, executable directory and PID."""
+        return run(
+            lambda app: {
+                "revision": invoke(app, "RevisionNumber"),
+                "directory": invoke(app, "GetExecutablePath"),
+                "pid": invoke(app, "GetProcessID"),
+            }
+        )
+
+    @query
+    def get_sketch_status() -> Result:
+        """Check whether a sketch is being edited."""
+        return run(lambda app: {"editing": cad.sketch(active(app)) is not None})
+
+    @add
+    def create_new_part(template: str | None = None) -> Result:
+        """Create a part using an optional workspace .prtdot."""
+        return create(1, template)
+
+    @add
+    def create_new_assembly(template: str | None = None) -> Result:
+        """Create an assembly using an optional workspace .asmdot."""
+        return create(2, template)
+
+    @add
+    def open_document(filepath: str) -> Result:
+        """Open a native document in the workspace."""
+        return run(lambda app: cad.open_file(app, filepath))
+
+    @add
+    def save_document(filepath: str | None = None) -> Result:
+        """Save in place, or save as a new native file within the workspace."""
+        return edit(lambda doc: cad.save(doc, filepath))
+
+    @add
+    def close_document(save: bool = False) -> Result:
+        """Close the active document. Reject unsaved changes unless saving first."""
+        return run(lambda app: cad.close(app, save))
+
+    @add
+    def set_units(unit: Unit) -> Result:
+        """Change default input units for this MCP session only."""
+        cad.default_unit = unit
+        return {"unit": unit}
+
+    def scale(unit):
+        return cad.SCALE[unit or cad.default_unit]
+
+    def scaled_size(value, unit):
+        result = value * scale(unit)
+        if result > 10:
+            raise ValueError("Size must be within 10 m")
+        return result
+
+    @add
+    def create_sketch(plane: str = "Front") -> Result:
+        """Start a sketch on Front, Top, Right or a named plane."""
+        return edit(lambda doc: cad.start(doc, plane))
+
+    @add
+    def create_sketch_on_face(
+        x: FiniteFloat = 0, y: FiniteFloat = 0, z: FiniteFloat = 0, unit: Unit | None = None
+    ) -> Result:
+        """Start a sketch inside one planar face at model coordinates. Avoid boundary points."""
+        point = tuple(v * scale(unit) for v in (x, y, z))
+        if any(abs(v) > 10 for v in point):
+            raise ValueError("Coordinates must be within 10 m")
+        return edit(lambda doc: cad.start(doc, point=point))
+
+    @add
+    def close_sketch() -> Result:
+        """Exit sketch editing."""
+        return edit(cad.finish)
+
+    def draw(method, unit, coords, *tail):
+        values = [v * scale(unit) for v in coords]
+        if any(abs(v) > 10 for v in values):
+            raise ValueError("Coordinates and sizes must be within 10 m")
+        return edit(lambda doc: cad.draw(doc, method, *values, *tail))
+
+    @add
+    def draw_line(
+        x1: FiniteFloat = 0,
+        y1: FiniteFloat = 0,
+        x2: FiniteFloat = 100,
+        y2: FiniteFloat = 0,
+        unit: Unit | None = None,
+    ) -> Result:
+        """Draw a line in active sketch coordinates."""
+        if (x1, y1) == (x2, y2):
+            raise ValueError("Line endpoints must differ")
+        return draw("CreateLine", unit, [x1, y1, 0, x2, y2, 0])
+
+    @add
+    def draw_circle(
+        x: FiniteFloat = 0, y: FiniteFloat = 0, radius: Length = 25, unit: Unit | None = None
+    ) -> Result:
+        """Draw a circle by center and radius."""
+        return draw("CreateCircleByRadius", unit, [x, y, 0, radius])
+
+    @add
+    def draw_rectangle(
+        x1: FiniteFloat = -50,
+        y1: FiniteFloat = -25,
+        x2: FiniteFloat = 50,
+        y2: FiniteFloat = 25,
+        unit: Unit | None = None,
+    ) -> Result:
+        """Draw a rectangle from opposite corners."""
+        if x1 == x2 or y1 == y2:
+            raise ValueError("Rectangle corners must differ on both axes")
+        return draw("CreateCornerRectangle", unit, [x1, y1, 0, x2, y2, 0])
+
+    @add
+    def draw_arc(
+        cx: FiniteFloat = 0,
+        cy: FiniteFloat = 0,
+        radius: Length = 25,
+        start_angle: FiniteFloat = 0,
+        end_angle: FiniteFloat = 90,
+        unit: Unit | None = None,
+    ) -> Result:
+        """Draw a counterclockwise arc. Angles in degrees from +X."""
+        scaled_size(radius, unit)
+        if (end_angle - start_angle) % 360 == 0:
+            raise ValueError("Arc start and end angles must differ")
+        coords = [cx, cy, 0]
+        for angle in (start_angle, end_angle):
+            r = math.radians(angle)
+            coords.extend([cx + radius * math.cos(r), cy + radius * math.sin(r), 0])
+        return draw("CreateArc", unit, coords, 1)
+
+    @add
+    def draw_polygon(
+        cx: FiniteFloat = 0,
+        cy: FiniteFloat = 0,
+        radius: Length = 25,
+        sides: Annotated[int, Field(ge=3, le=100)] = 6,
+        unit: Unit | None = None,
+    ) -> Result:
+        """Draw a regular polygon with a vertex on the positive X radius."""
+        scaled_size(radius, unit)
+        return draw("CreatePolygon", unit, [cx, cy, 0, cx + radius, cy, 0], sides, True)
+
+    @add
+    def extrude_sketch(
+        depth: Length = 10,
+        both_directions: bool = False,
+        unit: Unit | None = None,
+        reverse: bool = False,
+    ) -> Result:
+        """Boss extrude the active or selected sketch. Depth per direction."""
+        return edit(
+            lambda doc: cad.extrude(doc, scaled_size(depth, unit), both_directions, reverse=reverse)
+        )
+
+    @add
+    def cut_extrude(
+        depth: Length = 10,
+        through_all: bool = False,
+        both_directions: bool = False,
+        unit: Unit | None = None,
+        reverse: bool = False,
+    ) -> Result:
+        """Cut using an active or selected sketch."""
+        return edit(
+            lambda doc: cad.extrude(
+                doc, scaled_size(depth, unit), both_directions, True, through_all, reverse
+            )
+        )
+
+    @add
+    def fillet_edges(radius: Length = 2, unit: Unit | None = None) -> Result:
+        """Round preselected edges."""
+        return edit(lambda doc: cad.edge_finish(doc, scaled_size(radius, unit)))
+
+    @add
+    def chamfer_edges(
+        distance: Length = 2,
+        angle: Annotated[float, Field(gt=0, lt=90)] = 45,
+        unit: Unit | None = None,
+    ) -> Result:
+        """Chamfer preselected edges by distance and angle in degrees."""
+        return edit(lambda doc: cad.edge_finish(doc, scaled_size(distance, unit), angle))
+
+    @add
+    def drawing_generate(filepath: str, template: str | None = None, pdf: bool = False) -> Result:
+        """Create a third-angle three-view SLDDRW from a saved model. Optional PDF and .drwdot."""
+        return run(lambda app: cad.drawing(app, filepath, template, pdf))

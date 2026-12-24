@@ -1,0 +1,122 @@
+# SOLIDWORKS Local MCP
+
+**English** · [日本語](README.ja.md) · [Tool reference](docs/tools.md) · [Troubleshooting](docs/troubleshooting.md) · [Contributing](CONTRIBUTING.md)
+
+Connect Codex or another local stdio MCP client to a running SOLIDWORKS session. Inspect an open part or build a plate with a through-hole and export a three-view drawing as a PDF. No custom add-in is required.
+
+[Quick start](#quick-start) · [Build a plate and export a drawing](docs/workflows.md) · [Roadmap](#roadmap)
+
+## Status
+
+**Experimental.** Tested on Windows x64 with Python 3.13 and SOLIDWORKS 2026 SP2.1. Other SOLIDWORKS versions are untested.
+
+| Mode | What you can do | Limits |
+| --- | --- | --- |
+| Read-only (default) | Inspect documents, features, selections and approximate part dimensions | No editing or saving |
+| [Workspace](docs/workflows.md) | Create parts in a designated folder and export three-view drawings to SLDDRW and PDF | No automatic dimensions. Assembly support covers new documents only |
+
+## See it in action
+
+> How large is the active part along X, Y and Z? Show the coordinates you used.
+
+`sw_get_part_bounds` returned this result in a live SOLIDWORKS 2026 test:
+
+```json
+{
+  "min_mm": [-200.0, -120.0, 0.0],
+  "max_mm": [200.0, 140.0, 50.0]
+}
+```
+
+Subtracting each minimum from its maximum gives **400 × 260 × 50 mm**. These are approximate axis-aligned extents. Use the model's dimensioning and measurement tools for tolerance checks.
+
+## Quick start
+
+1. On Windows, install 64-bit Python 3.13 and make sure `python --version` resolves to it. Download this repository as a ZIP and extract it, or clone it.
+2. Open PowerShell in the directory containing `setup.ps1`. Choose one setup command below.
+3. Open a test part in desktop SOLIDWORKS. Start a new client session under the same Windows account and privilege level.
+4. Ask **“Use sw_get_status and sw_active_document. Which SOLIDWORKS process and part am I looking at?”**
+
+### Codex CLI
+
+With `codex` on PATH, check for an existing entry named `solidworks-local` first.
+
+```powershell
+codex mcp list
+.\setup.ps1 -RegisterCodex
+codex mcp list
+```
+
+The script creates a local virtual environment, installs pinned dependencies, checks the MCP handshake and registers the server. To remove the registration, run `codex mcp remove solidworks-local`. Moving the checkout changes the paths, so register it again after moving.
+
+### Other stdio clients
+
+Run `.\setup.ps1` without arguments. For clients using `mcpServers`, merge the entry below into your configuration. Replace both example paths with absolute paths to your checkout. Keep any existing servers.
+
+```json
+{
+  "mcpServers": {
+    "solidworks-local": {
+      "command": "C:/projects/sw-local-mcp/.venv/Scripts/python.exe",
+      "args": ["C:/projects/sw-local-mcp/sw_server.py"]
+    }
+  }
+}
+```
+
+## What can I ask?
+
+| Task | Tools |
+| --- | --- |
+| Identify the running process and API revision | `sw_get_status` |
+| Find open documents with unsaved changes | `sw_list_documents`, `sw_active_document` |
+| List top-level features (default limit 100) | `sw_get_feature_tree` |
+| Check selection indices and type codes | `sw_get_selection` |
+| Compare configuration names and inspect current part bounds | `sw_get_configurations`, `sw_get_part_bounds` |
+| Find registered add-ins | `sw_list_addins` |
+
+[Inputs, output fields and examples](docs/tools.md) · [Optional add-in development mode](docs/addins.md)
+
+To enable CAD editing and SLDDRW/PDF generation, follow the [workspace guide](docs/workflows.md) instead of the default registration above. In-place saves first copy the previous file to a `.bak` backup. Review all manufacturing outputs.
+
+## Compatibility
+
+| Environment | Evidence |
+| --- | --- |
+| SOLIDWORKS 2026 SP2.1, revision 34.2.1 | Live MCP tests covered inspection, part creation, third-angle drawing and PDF. |
+| SOLIDWORKS 2027 and other releases | Untested. Run the [live check](CONTRIBUTING.md) before relying on results |
+| Windows without SOLIDWORKS | Unit tests and the offline MCP handshake only |
+| Add-in loading and unloading | Opt-in. Autotrace load/unload returned 0 on 2026. The DLL remained mapped after unload |
+
+```mermaid
+flowchart LR
+    A[MCP client] <-->|stdio| B[sw_server.py]
+    B <-->|serialized calls| C[sw_com.py]
+    C <-->|IDispatch| D[Running SOLIDWORKS]
+    C --> E[Windows registry]
+```
+
+The adapter connects on each call using `SldWorks.Application`. It uses late binding without shipping version-specific SOLIDWORKS assemblies. Registry discovery still depends on installed product keys. Keep a single SOLIDWORKS instance open and avoid switching documents during commands. Save externally created drafts in the workspace before editing them.
+
+## Roadmap
+
+These items are under consideration. Priorities and scope may change.
+
+- [ ] Test additional SOLIDWORKS versions
+- [ ] Edit part dimensions and insert components into assemblies
+- [ ] Place dimensions automatically on three-view drawings
+- [ ] Explore CAM integration with a review step before NC file export
+- [ ] Support installation via PyPI and `uvx` and list the server in the MCP Registry
+
+## Not planned
+
+- Sending NC programs directly to a CNC machine or controlling it.
+- Redistributing SOLIDWORKS or its proprietary DLLs, or bypassing license checks.
+
+## Privacy and license
+
+The server runs locally. Your client can forward returned document paths, feature names and geometry to its model provider. Review your client's data policy before opening confidential designs. See [Security](SECURITY.md).
+
+[Changelog](CHANGELOG.md) · [Development and testing](CONTRIBUTING.md)
+
+This is an independent, unofficial project. It is not affiliated with, endorsed, sponsored or supported by Dassault Systèmes or Dassault Systèmes SolidWorks Corporation. SOLIDWORKS is a trademark or registered trademark of Dassault Systèmes SolidWorks Corporation or its affiliates, used here only to describe compatibility. SOLIDWORKS and its SDK are not bundled. A licensed copy of SOLIDWORKS is required, and its terms apply. This project's code is available under the [MIT License](LICENSE). Separate terms apply to third-party dependencies. Provided without warranty; review CAD models and drawings before manufacturing.
