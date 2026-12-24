@@ -9,11 +9,13 @@ from pydantic import Field, FiniteFloat, PositiveFloat
 
 import sw_assembly as assembly
 import sw_cad as cad
+import sw_edit as ops
 import sw_model as model
 from sw_com import active, invoke
 
 Unit = Literal["mm", "cm", "m", "inch", "foot"]
 Length = Annotated[PositiveFloat, Field(allow_inf_nan=False)]
+Plane = Literal["Front", "Top", "Right"]
 Number = Annotated[float, Field(strict=True, allow_inf_nan=False)]
 Result = dict[str, Any]
 
@@ -287,3 +289,69 @@ def register(server, run, read):
     def check_interferences() -> Result:
         """Run assembly interference detection with current settings. May change display."""
         return edit(assembly.interferences)
+
+    @add
+    def insert_component(
+        filepath: str, x_mm: Number = 0, y_mm: Number = 0, z_mm: Number = 0
+    ) -> Result:
+        """Insert an already open workspace model near the given center in a saved assembly."""
+        return edit(
+            lambda app, doc: ops.insert(app, doc, filepath, (x_mm, y_mm, z_mm)), with_app=True
+        )
+
+    @add
+    def replace_component(component: str, filepath: str) -> Result:
+        """Replace one top-level occurrence. Save all files first. May close component windows."""
+        return edit(lambda app, doc: ops.replace(app, doc, component, filepath), with_app=True)
+
+    @add
+    def position_component(
+        component: str,
+        origin_mm: tuple[Number, Number, Number] | None = None,
+        axis: Literal["x", "y", "z"] = "z",
+        angle_deg: Number = 0,
+    ) -> Result:
+        """Set absolute origin and/or rotate an unmated floating component about its origin along an assembly axis."""
+        return edit(lambda doc: ops.position(doc, component, origin_mm, axis, angle_deg))
+
+    @add
+    def set_component_state(
+        component: str, action: Literal["fix", "float", "suppress", "resolve"]
+    ) -> Result:
+        """Change a top-level occurrence state and rebuild."""
+        return edit(lambda doc: ops.state(doc, component, action))
+
+    @add
+    def set_assembly_configuration(name: str) -> Result:
+        """Switch the assembly to an existing named configuration."""
+        return edit(lambda doc: ops.configure(doc, name))
+
+    @add
+    def add_plane_mate(
+        first: str,
+        second: str,
+        plane_a: Plane,
+        plane_b: Plane,
+        kind: Literal["coincident", "parallel", "distance"] = "coincident",
+        distance_mm: Number = 0,
+    ) -> Result:
+        """Mate two top-level component reference planes using closest alignment."""
+        return edit(
+            lambda doc: ops.add_mate(doc, first, second, plane_a, plane_b, kind, distance_mm)
+        )
+
+    @add
+    def delete_mate(name: str) -> Result:
+        """Delete a named coincident, parallel or distance mate. Verify the target first."""
+        return edit(lambda doc: ops.remove_mate(doc, name))
+
+    @add
+    def rebuild_assembly() -> Result:
+        """Rebuild a saved assembly and report top-level mate codes."""
+
+        def rebuild(doc):
+            ops.prepare(doc)
+            ok = invoke(doc, "ForceRebuild3", True)
+            return {"rebuilt": bool(ok), **assembly.mates(doc)}
+
+        return edit(rebuild)

@@ -24,7 +24,7 @@ async def main():
         tools = (await client.list_tools()).tools
         if workspace:
             names = {t.name for t in tools}
-            assert len(names) == 46 and "execute_python" not in names
+            assert len(names) == 54 and "execute_python" not in names
             assert {
                 "drawing_generate",
                 "draw_polygon",
@@ -32,6 +32,10 @@ async def main():
                 "set_material",
                 "export_part",
                 "hole_wizard",
+                "insert_component",
+                "add_plane_mate",
+                "delete_mate",
+                "replace_component",
             } <= names
             print(f"Workspace: {len(names)} tools")
             for tool, args in [
