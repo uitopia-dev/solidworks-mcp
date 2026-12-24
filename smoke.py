@@ -24,9 +24,17 @@ async def main():
         tools = (await client.list_tools()).tools
         if workspace:
             names = {t.name for t in tools}
-            assert len(names) == 61 and "execute_python" not in names
+            assert len(names) == 69 and "execute_python" not in names
             assert {
                 "drawing_generate",
+                "shell_part",
+                "blend_sketches",
+                "fastener_hole",
+                "pattern_feature",
+                "revolve_sketch",
+                "suppress_feature",
+                "constrain_sketch",
+                "dimension_sketch",
                 "drawing_views",
                 "drawing_detail",
                 "drawing_batch_pdf",

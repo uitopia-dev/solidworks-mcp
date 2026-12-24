@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Add sketch constraints, dimensions, revolved features, sweeps, lofts, patterns, shells and ISO fastener holes.
+
 ## 0.6.0
 
 - Inspect drawing views, add BOM tables, balloons, sections and details, and export batches of PDFs. Experimental automatic dimensions can return a nonzero status after insertion. Review before saving.

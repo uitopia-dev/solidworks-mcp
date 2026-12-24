@@ -112,3 +112,20 @@ Use `drawing_generate` on a saved workspace part or assembly, then call `drawing
 | `drawing_batch_pdf` | `{"files":["plate.slddrw","frame.slddrw"]}` creates adjacent PDFs for 1–30 saved drawings. Existing PDFs are refused. |
 
 Exit block and sheet-format editing before use. Check for empty views, clipping, overlapping annotations, correct scale and dimensions. Errors may leave unsaved geometry. Batch export keeps opened drawings open, reports load warnings and attempts to restore the original active drawing. Previously exported PDFs remain if an error occurs. Warning 128 means already open in the tested version.
+
+## Part modeling
+
+Select entities in SOLIDWORKS in the order shown, then call the tool. Use workspace copies. Selection marks may remain after a failure. Clear and remake selections before retrying. Inputs here use mm and degrees regardless of session units.
+
+| Tool | Required selection and arguments |
+| --- | --- |
+| `constrain_sketch` | In an active part sketch, select one line for horizontal or vertical, two compatible segments for parallel, perpendicular, tangent or concentric. Pass `relation`. |
+| `dimension_sketch` | Select one sketch segment. Pass `position_mm` as label XYZ. Uses the current value and temporarily disables the SOLIDWORKS dimension dialog, restoring it on exit. |
+| `revolve_sketch` | Closed profile then reference axis. Pass `angle_deg` up to 360 and `cut` for a cut. |
+| `blend_sketches` | Select two closed profiles for loft, or profile then path for sweep. Pass `kind`. |
+| `pattern_feature` | Reference axis then feature for linear or circular. Pass `kind`, `count` including seed (2–100) and for linear also `pitch_mm`. For mirror select plane then feature, pass only `kind`. |
+| `shell_part` | `{"opening_mm":[10,20,20],"thickness_mm":2}` removes one planar face. |
+| `suppress_feature` | Pass the exact feature name and a boolean `suppressed`. Check dependent features after rebuilding. |
+| `fastener_hole` | `{"point_mm":[20,15,20],"style":"tap","size":"M5","drill_depth_mm":15}`. Blind ISO tap, counterbore or countersink. Uses local Hole Wizard data. Check drill and thread depths separately. |
+
+The live test used horizontal constraint, a line dimension, reference-axis revolved boss and cut, sweep, loft, linear and circular patterns, mirror, shell, suppression and M5 holes. Other sizes and combinations require local validation.

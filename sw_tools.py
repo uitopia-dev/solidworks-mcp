@@ -5,12 +5,13 @@ import os
 from typing import Annotated, Any, Literal
 
 from mcp.types import ToolAnnotations
-from pydantic import Field, FiniteFloat, PositiveFloat
+from pydantic import Field, FiniteFloat, PositiveFloat, StrictBool
 
 import sw_assembly as assembly
 import sw_cad as cad
 import sw_drawing as sheets
 import sw_edit as ops
+import sw_features as features
 import sw_model as model
 from sw_com import active, invoke
 
@@ -18,6 +19,7 @@ Unit = Literal["mm", "cm", "m", "inch", "foot"]
 Length = Annotated[PositiveFloat, Field(allow_inf_nan=False)]
 Plane = Literal["Front", "Top", "Right"]
 Number = Annotated[float, Field(strict=True, allow_inf_nan=False)]
+Point = tuple[Number, Number, Number]
 Result = dict[str, Any]
 
 
@@ -406,3 +408,62 @@ def register(server, run, read):
     def drawing_batch_pdf(files: list[str]) -> Result:
         """Export 1–30 workspace SLDDRW files beside originals. Leaves drawings open. Activate a saved workspace drawing first."""
         return run(lambda app: sheets.batch(app, files))
+
+    @add
+    def constrain_sketch(
+        relation: Literal[
+            "horizontal", "vertical", "parallel", "perpendicular", "tangent", "concentric"
+        ],
+    ) -> Result:
+        """Constrain one selected sketch segment for horizontal/vertical, otherwise two."""
+        return edit(lambda doc: features.constrain(doc, relation))
+
+    @add
+    def dimension_sketch(position_mm: Point) -> Result:
+        """Add a dimension to one selected segment at its current value. Specify label XYZ in mm."""
+        return edit(lambda app, doc: features.dimension(app, doc, position_mm), with_app=True)
+
+    @add
+    def revolve_sketch(angle_deg: Number = 360, cut: StrictBool = False) -> Result:
+        """Select a closed profile sketch then a reference axis or straight edge."""
+        return edit(lambda doc: features.profile(doc, "revolve", angle_deg, cut))
+
+    @add
+    def blend_sketches(kind: Literal["sweep", "loft"]) -> Result:
+        """Select profile then path for a sweep, or two closed profiles for a loft."""
+        return edit(lambda doc: features.profile(doc, kind, None, False))
+
+    @add
+    def pattern_feature(
+        kind: Literal["linear", "circular", "mirror"],
+        count: Annotated[int, Field(strict=True, ge=2, le=100)] | None = None,
+        pitch_mm: Number | None = None,
+    ) -> Result:
+        """Select direction, axis or mirror plane first, then a seed feature. Count includes seed."""
+        if (kind == "linear") != (pitch_mm is not None) or (kind == "mirror") != (count is None):
+            raise ValueError(
+                "Use count and pitch_mm for linear, count for circular, neither for mirror"
+            )
+        return edit(lambda doc: features.pattern(doc, kind, count, pitch_mm))
+
+    @add
+    def shell_part(opening_mm: Point, thickness_mm: Number) -> Result:
+        """Remove a planar face containing the model XYZ point and shell inward."""
+        return edit(lambda doc: features.shell(doc, opening_mm, thickness_mm))
+
+    @add
+    def suppress_feature(name: str, suppressed: StrictBool) -> Result:
+        """Suppress or restore an exact top-level part feature in the active configuration."""
+        return edit(lambda doc: features.suppress(doc, name, suppressed))
+
+    @add
+    def fastener_hole(
+        point_mm: Point,
+        style: Literal["tap", "counterbore", "countersink"],
+        size: Literal["M3", "M4", "M5", "M6", "M8", "M10"],
+        drill_depth_mm: Number,
+    ) -> Result:
+        """Blind ISO coarse tap or socket-head clearance hole. Drill depth is not thread depth."""
+        return edit(
+            lambda doc: features.fastener(doc, point_mm, style, int(size[1:]), drill_depth_mm)
+        )

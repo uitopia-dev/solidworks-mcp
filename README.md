@@ -25,6 +25,8 @@ Connect Codex or another local stdio MCP client to a running SOLIDWORKS session.
 
 Generate a three-view assembly drawing, list views and add a BOM, balloons, straight sections or circular details. Batch-export saved drawings to PDF. **Review before saving.** Automatic dimensions can appear even when SOLIDWORKS reports status 1. Check placement and the returned warning.
 
+[Tool reference](docs/tools.md) — Add sketch constraints, dimensions, revolved features, sweeps, lofts, patterns, shells and ISO fastener holes.
+
 ## See it in action
 
 > How large is the active part along X, Y and Z? Show the coordinates you used.
@@ -117,7 +119,7 @@ The adapter connects on each call using `SldWorks.Application`. It uses late bin
 These items are under consideration. Priorities and scope may change.
 
 - [x] Insert components into assemblies
-- [ ] Expand sketch and solid modeling tools
+- [x] Expand sketch and solid modeling tools
 - [ ] Manage design data and batch exports
 - [ ] Simplify setup and strengthen file protection
 - [ ] Verify all tools in design workflows before the first stable release
