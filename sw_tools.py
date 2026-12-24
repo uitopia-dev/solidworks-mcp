@@ -9,6 +9,7 @@ from pydantic import Field, FiniteFloat, PositiveFloat
 
 import sw_assembly as assembly
 import sw_cad as cad
+import sw_drawing as sheets
 import sw_edit as ops
 import sw_model as model
 from sw_com import active, invoke
@@ -355,3 +356,53 @@ def register(server, run, read):
             return {"rebuilt": bool(ok), **assembly.mates(doc)}
 
         return edit(rebuild)
+
+    @query
+    def drawing_views() -> Result:
+        """List exact view names, scales and outlines on the current workspace sheet in mm."""
+        return run(lambda app: sheets.list_views(active(app)))
+
+    @add
+    def drawing_auto_dimension(view: str) -> Result:
+        """Automatically dimension an undimensioned view with baseline dimensions. Review placement."""
+        return edit(lambda doc: sheets.dimensions(doc, view))
+
+    @add
+    def drawing_bom(view: str, x_mm: Number, y_mm: Number) -> Result:
+        """Place a parts-only BOM in an assembly drawing. Top left anchor in sheet mm."""
+        return edit(lambda doc: sheets.bom(doc, view, (x_mm, y_mm)))
+
+    @add
+    def drawing_balloons(view: str) -> Result:
+        """Add automatic item balloons to an assembly view using local defaults."""
+        return edit(lambda doc: sheets.balloons(doc, view))
+
+    @add
+    def drawing_section(
+        view: str,
+        label: str,
+        start_mm: tuple[Number, Number],
+        end_mm: tuple[Number, Number],
+        sheet_mm: tuple[Number, Number],
+    ) -> Result:
+        """Create a straight section. Line in parent sketch mm, destination in sheet mm."""
+        return edit(lambda doc: sheets.derived(doc, view, label, sheet_mm, (*start_mm, *end_mm)))
+
+    @add
+    def drawing_detail(
+        view: str,
+        label: str,
+        center_mm: tuple[Number, Number],
+        radius_mm: Number,
+        sheet_mm: tuple[Number, Number],
+        scale: Number = 2,
+    ) -> Result:
+        """Create a circular detail. Circle in parent sketch mm, destination in sheet mm."""
+        return edit(
+            lambda doc: sheets.derived(doc, view, label, sheet_mm, (*center_mm, radius_mm), scale)
+        )
+
+    @add
+    def drawing_batch_pdf(files: list[str]) -> Result:
+        """Export 1–30 workspace SLDDRW files beside originals. Leaves drawings open. Activate a saved workspace drawing first."""
+        return run(lambda app: sheets.batch(app, files))
