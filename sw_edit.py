@@ -132,7 +132,11 @@ def replace(app, doc, name, filepath):
     item = find(doc, name)
     old = cad.path_for(invoke(item, "GetPathName"), [".sldprt", ".sldasm"])
     path = cad.path_for(filepath, [old.suffix.lower()])
-    if path in (parent, old) or cad.conflicting_document(app, path):
+    if (
+        old.name.casefold() == path.name.casefold()
+        or path in (parent, old)
+        or cad.conflicting_document(app, path)
+    ):
         raise ValueError("Invalid or ambiguous replacement")
     if any(invoke(d, "GetSaveFlag") for d in invoke(app, "GetDocuments") or ()):
         raise ValueError("Save open documents first. SOLIDWORKS may close component windows.")

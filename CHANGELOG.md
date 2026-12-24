@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Insert, replace, position, fix and suppress assembly components. Manage reference-plane mates, switch configurations and check rebuilds.
+
 ## 0.4.0
 
 - Inspect nested assemblies, references, mate states, mass and parts-only BOM. Export CSV and check interference in workspace mode.

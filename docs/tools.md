@@ -81,3 +81,18 @@ Use a fully resolved assembly in its active configuration. Run `python smoke.py 
 | `check_interferences` | Workspace only. Returns occurrence names, volume in mm³, ignored and possible flags. Uses current detection options. May change the display or mark the document modified. |
 
 A parts-only report does not reproduce custom drawing BOM rules. Empty interference results depend on the loaded components and current settings.
+
+## Assembly edits
+
+Use a saved, writable workspace assembly outside sketch or in-context edit mode. Confirm the active document and exact top-level names with `sw_get_assembly_tree`. Work on copies. These commands change the model in memory and can clear selections. Inspect results before saving. There is no automatic rollback.
+
+| Tool | Example or requirement |
+| --- | --- |
+| `insert_component` | Open the workspace part or assembly first and reactivate the parent. Pass `{"filepath":"plate.sldprt","x_mm":40}`. Placement approximates the component center. |
+| `replace_component` | `{"component":"plate-1","filepath":"new.sldprt"}`. Save all documents first. SOLIDWORKS can close component windows. Check reattached mates. |
+| `position_component` | `{"component":"plate-1","origin_mm":[40,0,0],"axis":"z","angle_deg":30}`. Absolute origin, incremental rotation about that origin. Only resolved, floating, unmated components. |
+| `set_component_state` | Supply component and action (fix, float, suppress, resolve). |
+| `set_assembly_configuration` | Pass an existing assembly configuration name as `name`. |
+| `add_plane_mate` | `{"first":"plate-1","second":"plate-2","plane_a":"Front","plane_b":"Top","kind":"distance","distance_mm":5}`. Front/Top/Right identify the first three reference planes. Also supports coincident and parallel without distance. |
+| `delete_mate` | Pass the exact mate name from the report. Deletes the feature across configurations. Use only for coincident, parallel or distance mates. |
+| `rebuild_assembly` | Force a top-level rebuild and inspect mate codes. |

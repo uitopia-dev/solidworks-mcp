@@ -13,7 +13,7 @@ Connect Codex or another local stdio MCP client to a running SOLIDWORKS session.
 | Mode | What you can do | Limits |
 | --- | --- | --- |
 | Read-only (default) | Inspect features, dimensions, material, mass and center of mass | No editing or saving |
-| [Workspace](docs/workflows.md) | Edit dimensions and materials, add ISO holes, export STEP/STL and generate SLDDRW/PDF drawings | No automatic dimensions. Assembly editing is limited to creation |
+| [Workspace](docs/workflows.md) | Edit dimensions and materials, add ISO holes, export STEP/STL and generate SLDDRW/PDF drawings | No automatic dimensions. [Assembly edits](docs/tools.md#assembly-edits) require a saved workspace assembly |
 
 [Part tool examples](docs/tools.md#part-tools) · [Download releases](https://github.com/uitopia-dev/solidworks-mcp/releases)
 
@@ -113,7 +113,7 @@ The adapter connects on each call using `SldWorks.Application`. It uses late bin
 These items are under consideration. Priorities and scope may change.
 
 - [ ] Test additional SOLIDWORKS versions
-- [ ] Insert components into assemblies
+- [x] Insert components into assemblies
 - [ ] Place dimensions automatically on three-view drawings
 - [ ] Explore CAM integration with a review step before NC file export
 - [ ] Support installation via PyPI and `uvx` and list the server in the MCP Registry
