@@ -49,6 +49,7 @@ def components(doc):
             excluded=excluded,
             assembly=sub or bool(children),
             missing=missing,
+            unloaded=bool(sub and state != 0 and invoke(item, "HasUnloadedComponents")),
             fixed=bool(invoke(item, "IsFixed")),
         )
         rows.append((row, item))
@@ -61,6 +62,8 @@ def tree(doc):
     return {
         "configuration": model.config(doc),
         "components": rows,
+        "unloaded": (["<root>"] if invoke(doc, "HasUnloadedComponents") else [])
+        + [r["name"] for r in rows if r["unloaded"]],
         "missing": [r["name"] for r in rows if r["missing"]],
         "unresolved": [r["name"] for r in rows if r["state"] not in (0, 2, 3)],
     }
@@ -68,13 +71,14 @@ def tree(doc):
 
 def bom(doc):
     groups = {}
-    incomplete = []
+    assembly(doc)
+    incomplete = ["<root>"] if invoke(doc, "HasUnloadedComponents") else []
     for row, item in components(doc):
         if row["excluded"] or row["suppressed"]:
             continue
-        if row["assembly"]:
-            if row["state"] not in (2, 3) or row["missing"]:
-                incomplete.append(row["name"])
+        if row["state"] not in (2, 3) or row["missing"] or row["unloaded"]:
+            incomplete.append(row["name"])
+        if row["assembly"] or row["state"] == 5 or row["missing"]:
             continue
         if not row["path"] or (not row["virtual"] and not row["path"].lower().endswith(".sldprt")):
             incomplete.append(row["name"])
@@ -180,6 +184,8 @@ def interferences(doc):
         rows = [
             {
                 "components": [get(c, "Name2") for c in get(hit, "Components") or ()],
+                "ignored": bool(get(hit, "Ignore")),
+                "possible": bool(get(hit, "IsPossibleInterference")),
                 "volume_mm3": get(hit, "Volume") * 1e9,
             }
             for hit in hits

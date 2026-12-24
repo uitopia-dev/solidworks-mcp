@@ -9,6 +9,8 @@ from mcp.client.stdio import stdio_client
 
 
 async def main():
+    if "--live" in sys.argv and "--live-assembly" in sys.argv:
+        raise ValueError("Choose either part or assembly live mode")
     workspace = "--workspace" in sys.argv
     params = StdioServerParameters(
         command=sys.executable,
