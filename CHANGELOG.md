@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- Manage properties, configurations and references. Compare reports, capture views and package or convert files.
+
 ## 0.7.0
 
 - Add sketch constraints, dimensions, revolved features, sweeps, lofts, patterns, shells and ISO fastener holes.

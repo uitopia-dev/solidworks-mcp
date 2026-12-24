@@ -129,3 +129,20 @@ Select entities in SOLIDWORKS in the order shown, then call the tool. Use worksp
 | `fastener_hole` | `{"point_mm":[20,15,20],"style":"tap","size":"M5","drill_depth_mm":15}`. Blind ISO tap, counterbore or countersink. Uses local Hole Wizard data. Check drill and thread depths separately. |
 
 The live test used horizontal constraint, a line dimension, reference-axis revolved boss and cut, sweep, loft, linear and circular patterns, mirror, shell, suppression and M5 holes. Other sizes and combinations require local validation.
+
+## Design data
+
+Workspace mode adds these tools. Inspect the active file and configuration before changes.
+
+| Tool | Usage |
+| --- | --- |
+| `custom_properties` | Document scope by default. Supply `configuration` to inspect cached values for an existing configuration. Check evaluation status. |
+| `set_custom_property` | Supply `name`, `value` and optional configuration. To update unlinked text, also pass the exact raw `previous` text. |
+| `model_configuration` | Activate an existing `name`, or set `create` to true to create and activate it. |
+| `document_references` | Read stored dependencies recursively without searching for replacements. |
+| `design_report` | Inspect top-level feature codes and document metadata. Supply a previous `snapshot` as `baseline` to compare. Includes up to 500 part dimensions. This comparison cannot prove geometric equivalence. |
+| `capture_view` | Write the current view to a new workspace BMP using `filepath`. |
+| `batch_convert` | Pass `files` and `format` (step, stl or dxf). Select 1–30 saved parts for STEP/STL or single-sheet drawings for DXF. Outputs go beside the sources. Opened documents stay open. Earlier outputs remain on failure. |
+| `pack_and_go` | Supply a new ZIP `filepath`. Save all references first. Requires unique native filenames inside the workspace. Includes suppressed and Toolbox references. Excludes extra drawings and simulation results. |
+
+Pack and Go uses Windows PowerShell and the signed SOLIDWORKS interop assembly from the running installation under Program Files. It checks the process, active file and ZIP manifest. Check the archive before sharing. No vendor DLL is distributed.

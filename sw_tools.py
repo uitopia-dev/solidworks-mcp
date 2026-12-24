@@ -9,10 +9,12 @@ from pydantic import Field, FiniteFloat, PositiveFloat, StrictBool
 
 import sw_assembly as assembly
 import sw_cad as cad
+import sw_data as data
 import sw_drawing as sheets
 import sw_edit as ops
 import sw_features as features
 import sw_model as model
+import sw_pack as pack
 from sw_com import active, invoke
 
 Unit = Literal["mm", "cm", "m", "inch", "foot"]
@@ -467,3 +469,45 @@ def register(server, run, read):
         return edit(
             lambda doc: features.fastener(doc, point_mm, style, int(size[1:]), drill_depth_mm)
         )
+
+    @query
+    def custom_properties(configuration: str = "") -> Result:
+        """Read cached document or named configuration properties."""
+        return run(lambda app: data.properties(active(app), configuration))
+
+    @add
+    def set_custom_property(
+        name: str, value: str, configuration: str = "", previous: str | None = None
+    ) -> Result:
+        """Create text or update unlinked text only when the exact previous value is supplied."""
+        return edit(lambda doc: data.change(doc, configuration, name, value, previous))
+
+    @add
+    def model_configuration(name: str, create: StrictBool = False) -> Result:
+        """Activate an existing part or assembly configuration, or create and activate a new one."""
+        return edit(lambda doc: data.configuration(doc, name, create))
+
+    @query
+    def document_references() -> Result:
+        """List stored recursive references. No search or repair."""
+        return run(lambda app: data.references(active(app)))
+
+    @query
+    def design_report(baseline: dict[str, Any] | None = None) -> Result:
+        """Report feature errors and compare metadata against an earlier snapshot field."""
+        return run(lambda app: data.snapshot(active(app), baseline))
+
+    @add
+    def capture_view(filepath: str) -> Result:
+        """Save current model view as a new BMP in the workspace."""
+        return edit(lambda doc: data.image(doc, filepath))
+
+    @add
+    def batch_convert(files: list[str], format: Literal["step", "stl", "dxf"]) -> Result:
+        """Export saved parts to STEP/STL or single-sheet drawings to DXF. Leaves documents open."""
+        return run(lambda app: data.convert(app, files, format))
+
+    @add
+    def pack_and_go(filepath: str) -> Result:
+        """Native Pack and Go to a new ZIP. Requires local interop and unique workspace files."""
+        return run(lambda app: pack.package(app, filepath))

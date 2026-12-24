@@ -27,6 +27,8 @@ Generate a three-view assembly drawing, list views and add a BOM, balloons, stra
 
 [Tool reference](docs/tools.md) — Add sketch constraints, dimensions, revolved features, sweeps, lofts, patterns, shells and ISO fastener holes.
 
+[Tool reference](docs/tools.md) — Manage properties, configurations and references. Compare reports, capture views and package or convert files.
+
 ## See it in action
 
 > How large is the active part along X, Y and Z? Show the coordinates you used.
@@ -120,7 +122,7 @@ These items are under consideration. Priorities and scope may change.
 
 - [x] Insert components into assemblies
 - [x] Expand sketch and solid modeling tools
-- [ ] Manage design data and batch exports
+- [x] Manage design data and batch exports
 - [ ] Simplify setup and strengthen file protection
 - [ ] Verify all tools in design workflows before the first stable release
 
