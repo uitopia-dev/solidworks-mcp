@@ -8,6 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+import sw_assembly as assembly
 import sw_model as model
 from sw_com import (
     active,
@@ -149,6 +150,30 @@ def sw_get_material() -> dict[str, Any]:
 def sw_get_mass_properties() -> dict[str, Any]:
     """Whole part mass (kg), center (mm), volume (mm³). Verify density before use."""
     return run(lambda app: model.mass(active(app)))
+
+
+@server.tool(annotations=read)
+def sw_get_assembly_tree() -> dict[str, Any]:
+    """Inspect recursive occurrences, parent, state, configuration and missing local paths."""
+    return run(lambda app: assembly.tree(active(app)))
+
+
+@server.tool(annotations=read)
+def sw_get_assembly_bom() -> dict[str, Any]:
+    """Parts-only quantities and mass by file and referenced configuration. Check incomplete."""
+    return run(lambda app: assembly.bom(active(app)))
+
+
+@server.tool(annotations=read)
+def sw_get_assembly_mass() -> dict[str, Any]:
+    """Whole active assembly mass (kg), volume (mm³) and center of mass (mm)."""
+    return run(lambda app: assembly.mass(active(app)))
+
+
+@server.tool(annotations=read)
+def sw_get_assembly_mates() -> dict[str, Any]:
+    """Top-level mate features, suppression state and rebuild error or warning codes."""
+    return run(lambda app: assembly.mates(active(app)))
 
 
 if trusted:

@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from mcp.types import ToolAnnotations
 from pydantic import Field, FiniteFloat, PositiveFloat
 
+import sw_assembly as assembly
 import sw_cad as cad
 import sw_model as model
 from sw_com import active, invoke
@@ -276,3 +277,13 @@ def register(server, run, read):
     ) -> Result:
         """ISO drill hole on a planar face of one solid. Model mm. Omit depth for Through All."""
         return edit(lambda doc: model.hole(doc, (x_mm, y_mm, z_mm), diameter_mm, depth_mm))
+
+    @add
+    def export_bom(filepath: str) -> Result:
+        """Write a parts-only UTF-8 CSV to a new workspace path."""
+        return edit(lambda doc: assembly.export_bom(doc, filepath))
+
+    @add
+    def check_interferences() -> Result:
+        """Run assembly interference detection with current settings. May change display."""
+        return edit(assembly.interferences)

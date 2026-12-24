@@ -22,7 +22,7 @@ async def main():
         tools = (await client.list_tools()).tools
         if workspace:
             names = {t.name for t in tools}
-            assert len(names) == 40 and "execute_python" not in names
+            assert len(names) == 46 and "execute_python" not in names
             assert {
                 "drawing_generate",
                 "draw_polygon",
@@ -43,14 +43,18 @@ async def main():
             typo = await client.call_tool("save_document", {"file_path": "ignored.sldprt"})
             assert typo.isError and "Unknown arguments" in typo.content[0].text
             return
-        assert len(tools) == 11 and all(t.annotations.readOnlyHint for t in tools)
+        assert len(tools) == 15 and all(t.annotations.readOnlyHint for t in tools)
         assert {"sw_get_dimensions", "sw_get_material", "sw_get_mass_properties"} <= {
             t.name for t in tools
         }
         failures = []
         for tool in tools:
             print(tool.name, flush=True)
-            if "--live" in sys.argv:
+            if "--live-assembly" in sys.argv and not tool.name.startswith("sw_get_assembly_"):
+                continue
+            if "--live" in sys.argv and tool.name.startswith("sw_get_assembly_"):
+                continue
+            if "--live" in sys.argv or "--live-assembly" in sys.argv:
                 result = await client.call_tool(tool.name, {})
                 if result.isError:
                     failures.append(result.content[0].text)

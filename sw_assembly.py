@@ -131,3 +131,59 @@ def mass(doc):
         "center_mm": [v * 1000 for v in data[:3]],
         "volume_mm3": data[3] * 1e9,
     }
+
+
+def mate_features(doc):
+    assembly(doc)
+    feature = invoke(doc, "FirstFeature")
+    while feature:
+        if invoke(feature, "GetTypeName2") == "MateGroup":
+            mate = invoke(feature, "GetFirstSubFeature")
+            while mate:
+                if invoke(mate, "GetTypeName2").startswith("Mate"):
+                    yield mate
+                mate = invoke(mate, "GetNextSubFeature")
+        feature = invoke(feature, "GetNextFeature")
+
+
+def mates(doc):
+    result = []
+    for mate in mate_features(doc):
+        warning = model.VARIANT(pc.VT_BYREF | pc.VT_BOOL, False)
+        code = invoke(mate, "GetErrorCode2", warning)
+        result.append(
+            dict(
+                name=get(mate, "Name"),
+                type=invoke(mate, "GetTypeName2"),
+                suppressed=bool(invoke(mate, "IsSuppressed")),
+                code=code,
+                warning=warning.value,
+            )
+        )
+    return {"mates": result}
+
+
+def interferences(doc):
+    assembly(doc)
+    manager = get(doc, "InterferenceDetectionManager")
+    try:
+        options = {
+            key: bool(get(manager, key))
+            for key in (
+                "TreatCoincidenceAsInterference",
+                "IgnoreHiddenBodies",
+                "TreatSubAssembliesAsComponents",
+                "ShowIgnoredInterferences",
+            )
+        }
+        hits = invoke(manager, "GetInterferences") or ()
+        rows = [
+            {
+                "components": [get(c, "Name2") for c in get(hit, "Components") or ()],
+                "volume_mm3": get(hit, "Volume") * 1e9,
+            }
+            for hit in hits
+        ]
+        return {"settings": options, "interferences": rows}
+    finally:
+        invoke(manager, "Done")
